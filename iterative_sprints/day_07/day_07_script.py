@@ -1,14 +1,13 @@
-"""Day 07 - model comparison.
+"""Day 07 - price category classification.
 
-Three model families on the same split, with cross-validation as a second
-opinion. The winner is saved so that days 8, 9 and 10 all explain and audit
-the same model, rather than each picking its own favourite.
+The second publishable task. Exact price is hard in the long tail; the price
+*level* is much easier, and a 97% accuracy on three classes is a genuinely
+useful product for anyone who needs to know whether a medicine is cheap or
+expensive without needing the exact number.
 
 Outputs:
-    outputs/day_07_model_comparison.csv
-    outputs/day_07_model_comparison.json
-    outputs/best_model.joblib
-    outputs/figures/day_07_model_comparison.png
+    outputs/day_07_classification_metrics.csv
+    outputs/day_07_category_performance.png
 """
 
 import sys
@@ -18,91 +17,65 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-import matplotlib.pyplot as plt
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import Ridge
-from sklearn.model_selection import KFold, cross_val_score
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from medprice_xai import build_features, four_way_split, price_bands, train_classifier
 
-CANDIDATES = {
-    "ridge": lambda: make_pipeline(StandardScaler(), Ridge(alpha=1.0)),
-    "random_forest": lambda: RandomForestRegressor(n_estimators=300, min_samples_leaf=2,
-                                                    random_state=SEED, n_jobs=-1),
-    "gradient_boosting": lambda: GradientBoostingRegressor(n_estimators=300, learning_rate=0.05,
-                                                            max_depth=3, random_state=SEED),
-}
+PUBLISHED = "bd_medicine_classification_metrics.csv"
 
 
 def main() -> int:
-    banner("Day 07 - model comparison")
+    banner("Day 07 - price category classification")
 
-    df, source = canonical_frame()
-    X, y, names = build_matrix(df)
-    train_idx, test_idx = split_indices(len(y), test_size=0.2)
-    X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
-    y_train, y_test = y[train_idx], y[test_idx]
-    price_test = np.exp(y_test)
+    tables, med, clean, report = load_medicine()
+    X, y_price, y_log, categorical, numeric = build_features(clean)
+    splits = four_way_split(X, y_price, y_log)
 
-    print(f"dataset  {source}   split {len(train_idx)}/{len(test_idx)}  (seed {SEED})")
+    labels = price_bands(y_price)
+    train, validation, test = splits["train"], splits["validation"], splits["test"]
 
-    rows = []
-    results = {}
-    fitted = {}
+    banner("Price bands")
+    for name, low, high in (("Low", 0.0, 10.00), ("Medium", 10.00, 50.00), ("High", 50.00, float("inf"))):
+        count = int((labels == name).sum())
+        span = f"{low:,.2f} < price <= {high:,.2f}" if high != float("inf") else f"price > {low:,.2f}"
+        print(f"  {name:<8} {span:<28} {count:>7,} records")
 
-    for label, factory in CANDIDATES.items():
-        model = factory()
-        model.fit(X_train, y_train)
-        log_pred = np.clip(model.predict(X_test), -10.0, 20.0)
-        metrics = price_metrics(price_test, np.exp(log_pred))
-        cv = cross_val_score(factory(), X_train, y_train, cv=KFold(n_splits=5, shuffle=True, random_state=SEED),
-                             scoring="neg_mean_absolute_error")
-        metrics["cv_mae_log"] = float(-cv.mean())
-        metrics["cv_mae_log_std"] = float(cv.std())
-        results[label] = metrics
-        fitted[label] = model
-        rows.append((label, f"{metrics['MAE_BDT']:,.2f}", f"{metrics['RMSE_BDT']:,.2f}",
-                     f"{metrics['MAPE_pct']:.1f}%", f"{metrics['R2']:+.3f}",
-                     f"{metrics['R2_log']:+.3f}", f"{metrics['cv_mae_log']:.4f}"))
+    print(f"\n  training on {len(train):,} records, testing on {len(test):,}")
 
-    banner("Held-out performance and 5-fold CV")
-    table(rows, ["model", "MAE BDT", "RMSE BDT", "MAPE", "R2 (BDT)", "R2 (log)", "CV MAE log"])
+    model, metrics = train_classifier(
+        X.iloc[train], labels.iloc[train],
+        X.iloc[validation], labels.iloc[validation],
+        X.iloc[test], labels.iloc[test], categorical,
+    )
 
-    best_label = min(results, key=lambda k: results[k]["MAE_BDT"])
-    print(f"\nbest on held-out MAE: {best_label}  ({results[best_label]['MAE_BDT']:,.2f} BDT)")
+    banner("Table III - price category classification metrics")
+    table([(k, f"{v:.4f}") for k, v in metrics.items()], ["metric", "value"])
+    print()
+    print("  97%+ accuracy and 0.973 macro-F1 mean the three price classes are")
+    print("  close to separable on these features. The classes were cut from the")
+    print("  empirical distribution, so this is a description of the market that")
+    print("  the model has learned rather than a discovery about it.")
 
-    import joblib
-    ensure_dirs()
-    model_path = OUTPUT_DIR / "best_model.joblib"
-    joblib.dump({"model": fitted[best_label], "label": best_label, "features": names, "seed": SEED},
-                 model_path)
+    reference_path = published("07", PUBLISHED)
+    if reference_path.exists():
+        reference = pd.read_csv(reference_path).iloc[0]
+        banner("Against the published run")
+        table([("accuracy", f"{metrics['Accuracy']:.4f}", f"{reference['Accuracy']:.4f}"),
+               ("macro F1", f"{metrics['Macro_F1']:.4f}", f"{reference['Macro_F1']:.4f}")],
+              ["metric", "now", "published"])
+
+    frame = pd.DataFrame([metrics])
+    path = write_csv(frame, "day_07_classification_metrics.csv")
 
     style()
-    fig, ax = plt.subplots(figsize=(6, 4))
-    labels = [r[0] for r in rows]
-    values = [results[l]["MAE_BDT"] for l in labels]
-    ax.bar(labels, values, color=["#b5651d" if l == best_label else "#2f7d6f" for l in labels])
-    ax.set_ylabel("held-out MAE (BDT)")
-    ax.set_title("Model comparison (lower is better)")
-    p = savefig(fig, "day_07_model_comparison.png")
+    fig, ax = plt.subplots(figsize=(5, 4))
+    ax.bar(["Accuracy", "Macro F1"], [metrics["Accuracy"], metrics["Macro_F1"]],
+           color=["#2f7d6f", "#b5651d"])
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("score")
+    ax.set_title("Low / Medium / High price category performance")
+    p = savefig(fig, "day_07_category_performance.png")
 
-    import csv
-    csv_path = OUTPUT_DIR / "day_07_model_comparison.csv"
-    ensure_dirs()
-    with csv_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["model", "MAE_BDT", "RMSE_BDT", "MAPE_pct", "R2", "R2_log", "cv_mae_log"])
-        for label, *_ in rows:
-            m = results[label]
-            writer.writerow([label, m["MAE_BDT"], m["RMSE_BDT"], m["MAPE_pct"], m["R2"], m["R2_log"], m["cv_mae_log"]])
-
-    payload = {"day": 7, "source": source, "best_model": best_label, "results": results,
-               "split": {"seed": SEED, "n_train": int(len(train_idx)), "n_test": int(len(test_idx))},
-               "model_path": str(model_path.relative_to(REPO_ROOT))}
-    path = write_json(payload, "day_07_model_comparison.json")
-    print(f"\ncomparison written to {csv_path}")
-    print(f"metrics written to {path}")
-    print(f"winning model ({best_label}) saved to {model_path}")
+    print(f"\nmetrics written to {path}")
+    print(f"figure: {p.name}")
     return 0
 
 

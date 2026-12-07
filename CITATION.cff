@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this framework, please cite the repository and the model card."
+title: "Medprice-XAI-BD: An Explainable and Uncertainty-Aware Machine Learning Framework for Medicine Price Prediction in Bangladesh"
+type: software
+authors:
+  - family-names: Paul
+    given-names: Arnob
+repository-code: "https://github.com/Arnobzzz/MEDXAI"
+license: MIT
+keywords:
+  - explainable AI
+  - uncertainty quantification
+  - conformal prediction
+  - healthcare
+  - Bangladesh

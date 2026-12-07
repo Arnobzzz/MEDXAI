@@ -9511,4 +9511,11 @@ from its own results and from this reproduction.
 
 1. **The model explains little of the variance.** R² = 0.3676 on the BDT
    scale. Most of the price variance is not explained by packaging metadata,
-   and the RMSE of 2,689 BDT against a median price of 16.
+   and the RMSE of 2,689 BDT against a median price of 16.04 BDT is large in
+   absolute terms.
+2. **The error is concentrated in the expensive tail.** Median absolute
+   error is 0.09 BDT on low-priced medicines and 23.62 BDT on high-priced
+   ones - the band that carries the most financial consequence is the band
+   the model handles worst.
+3. **Uncertainty is weakest exactly where it is needed.** 71.38% coverage on
+   the high-price band, aga

@@ -122,6 +122,17 @@ def ensure_dataset() -> None:
         print(f"  rebuilt {name} from {len(parts)} chunk(s) ({len(body):,} bytes)")
 
 
+def load_all_tables():
+    """Every source table, with the chunked ones rebuilt first.
+
+    Day 02 and everything downstream read the dataset through here, so a fresh
+    clone - which has the row chunks but not the two large tables - works
+    without a separate restore step.
+    """
+    ensure_dataset()
+    return load_tables(DATASET_DIR)
+
+
 def load_medicine():
     """The medicine table with the target price extracted and cleaned."""
     ensure_dataset()

@@ -19,7 +19,7 @@ from common import *  # noqa: F401,F403
 def main() -> int:
     banner("Day 02 - acquiring and loading the source tables")
 
-    tables = load_tables(DATASET_DIR)
+    tables = load_all_tables()
     if not tables:
         print("  no tables found - expected CSVs under data/bd_medicine_dataset/")
         return 1

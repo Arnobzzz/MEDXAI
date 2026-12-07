@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import base64
 import pathlib
-import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 

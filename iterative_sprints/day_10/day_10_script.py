@@ -13,7 +13,6 @@ Outputs:
     outputs/day_10_reproducibility_manifest.json
 """
 
-import json
 import platform
 import sys
 from pathlib import Path

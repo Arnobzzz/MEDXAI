@@ -7,7 +7,7 @@ name = "medprice_xai"
 version = "1.0.0"
 description = "Medprice-XAI-BD: explainable and uncertainty-aware ML framework for medicine price prediction in Bangladesh"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
   { name = "Md. Habibur Rahman" },
@@ -26,7 +26,6 @@ keywords = [
 ]
 classifiers = [
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Intended Audience :: Science/Research",
@@ -73,4 +72,26 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
+
+[tool.ruff.lint]
+# The rule set is pinned on purpose: CI installs `ruff`, and a ruff release
+# that changes the default rule set must not change what CI means. E4/E7/E9
+# are the pycodestyle errors that catch real breakage, F is pyflakes, W is
+# warnings, I is import order.
+select = ["E4", "E7", "E9", "F", "W", "I"]
+ignore = [
+    # The sprint harness puts the repository on sys.path before it imports the
+    # library, so a day script's imports cannot all sit at the top of the file.
+    "E402",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A day script takes the shared harness through one star import on purpose.
+# The harness publishes an explicit __all__; ruff cannot see through a star
+# import, so it reports every name it uses as "may be undefined".
+"iterative_sprints/day_*/day_*_script.py" = ["F403", "F405"]
+# A notebook is teaching material: it keeps the imports and variables that the
+# surrounding markdown explains, and it is read top to bottom rather than
+# imported as a module.
+"*.ipynb" = ["F401", "F403", "F405", "F841", "I001"]

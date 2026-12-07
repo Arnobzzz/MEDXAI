@@ -35,6 +35,18 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from medprice_xai import SEED, build_clean_table, load_tables  # noqa: E402
 
+#: The public surface of the harness. A day script takes the sprint through
+#: ``from common import *``; this list makes that contract explicit, and it is
+#: what ruff checks the re-exports against.
+__all__ = [
+    "json", "sys", "Path", "matplotlib", "plt", "np", "pd",
+    "REPO_ROOT", "SPRINT_DIR", "OUTPUT_DIR", "FIGURE_DIR", "DATASET_DIR",
+    "SEED", "build_clean_table", "load_tables",
+    "day_dir", "ensure_dirs", "banner", "style", "savefig", "write_json",
+    "write_csv", "published", "ensure_dataset", "load_all_tables",
+    "load_medicine", "table",
+]
+
 
 def day_dir(day: str) -> Path:
     """The folder belonging to a day, e.g. ``day_04``."""

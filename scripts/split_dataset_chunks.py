@@ -19,7 +19,6 @@ This script performs that split. `scripts/decode_binary_assets.py` reverses it.
 from __future__ import annotations
 
 import pathlib
-import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA_DIR = REPO_ROOT / "data" / "bd_medicine_dataset"

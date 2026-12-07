@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import pandas as pd
 import pytest
 
-from medprice_xai.features import LEAKAGE_COLUMNS, build_features, leakage_report
+from medprice_xai.features import LEAKAGE_COLUMNS, leakage_report
 
 TAKA = "\u09f3"
 

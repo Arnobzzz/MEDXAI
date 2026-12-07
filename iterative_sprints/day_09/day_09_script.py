@@ -26,9 +26,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-from medprice_xai import (CONFORMAL_ALPHA, CONFORMAL_MODEL_PARAMS, build_features,
-                           four_way_split, grouped_importance, shap_importance,
-                           split_conformal)
+from medprice_xai import (
+    CONFORMAL_ALPHA,
+    CONFORMAL_MODEL_PARAMS,
+    build_features,
+    four_way_split,
+    grouped_importance,
+    shap_importance,
+    split_conformal,
+)
 
 
 def main() -> int:
@@ -45,7 +51,6 @@ def main() -> int:
         X.iloc[train], X.iloc[validation], X.iloc[calibration], X.iloc[test]
     )
     y_train_log, y_val_log = y_log.iloc[train], y_log.iloc[validation]
-    y_cal_log, y_test_log = y_log.iloc[calibration], y_log.iloc[test]
     y_cal_price, y_test_price = y_price.iloc[calibration], y_price.iloc[test]
 
     banner("SHAP attribution")

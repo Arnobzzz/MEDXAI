@@ -9339,4 +9339,8 @@ Bands: Low <= 10 BDT, Medium (10, 50] BDT, High > 50 BDT.
 | 6 | Strength | 0.0706 |
 | 7 | Manufacturer | 0.0653 |
 
-### Table V - conformal prediction summ
+### Table V - conformal prediction summary
+
+| Measure | Value |
+|---|---:|
+| Nominal coverage | 90.

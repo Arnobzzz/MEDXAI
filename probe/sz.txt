@@ -9291,4 +9291,26 @@ working directory. `pip install -e .` is optional: each day script puts
 `src/` on `sys.path` itself, through `iterative_sprints/common.py`.
 
 Two optional extras - **not** required by the sprint, and not needed to
-reproduce the paper's numbers - enable the day 08 extensions: `t
+reproduce the paper's numbers - enable the day 08 extensions: `tabpfn` (a
+tabular foundation model used as a reference point) and
+`sentence-transformers` (biomedical text embeddings from the generic
+monographs). Both want a GPU; the sprint runs without either.
+
+## Published results
+
+**These are the values as published in the IEEE CSDE 2026 paper.** They are
+reproduced here from the paper's own run of this pipeline, which is preserved
+in `iterative_sprints/day_*/outputs/bd_medicine_*.csv`. The reproduction's own
+numbers are in [docs/RESULTS.md](docs/RESULTS.md) and in
+*Reproduction status* below.
+
+### Table II - regression model comparison
+
+| Model | MAE (BDT) | RMSE (BDT) | R² | MAPE (%) |
+|---|---:|---:|---:|---:|
+| **CatBoost** | **172.75** | **2,689.38** | **0.3676** | **18.30** |
+| LightGBM | 197.26 | 3,139.43 | 0.1382 | 20.80 |
+| Random Forest | 194.75 | 3,188.68 | 0.1109 | 15.86 |
+| XGBoost | 205.29 | 3,235.09 | 0.0849 | 22.46 |
+
+CatBoost wins, and the paper's explanation is the right one: the featur

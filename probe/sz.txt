@@ -9046,4 +9046,149 @@ If you use this software, please cite the paper below.
 ```yaml
 cff-version: 1.2.0
 message: "If you use this software, please cite the paper below."
-title: "Medprice-XAI-BD: A Kind of Explainable & Uncertainty Mindful Machine Learning
+title: "Medprice-XAI-BD: A Kind of Explainable & Uncertainty Mindful Machine Learning Framework, for Medicine Price Prediction in Bangladesh"
+type: software
+version: 1.0.0
+repository-code: "https://github.com/Arnobzzz/MEDXAI"
+license: MIT
+authors:
+  - family-names: Rahman
+    given-names: Md. Habibur
+    affiliation: "Department of Electrical and Electronic Engineering, Hajee Mohammad Danesh Science and Technology University (HMDSTU)"
+  - family-names: Mondal
+    given-names: Piyash
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  - family-names: Paul
+    given-names: Arnob
+    affiliation: "Department of Electrical and Electronic Engineering, Shahjalal University of Science and Technology (SUST)"
+  - family-names: Zim
+    given-names: Md. Kamrujjaman
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  - family-names: Miraj-Ul-Islam
+    given-names: Md.
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  - family-names: Nuren
+    given-names: Nusrat Jahan
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+preferred-citation:
+  type: article
+  title: "Medprice-XAI-BD: A Kind of Explainable & Uncertainty Mindful Machine Learning Framework, for Medicine Price Prediction in Bangladesh"
+  authors:
+    - family-names: Rahman
+      given-names: Md. Habibur
+    - family-names: Mondal
+      given-names: Piyash
+    - family-names: Paul
+      given-names: Arnob
+    - family-names: Zim
+      given-names: Md. Kamrujjaman
+    - family-names: Miraj-Ul-Islam
+      given-names: Md.
+    - family-names: Nuren
+      given-names: Nusrat Jahan
+  collection-title: "11th IEEE Asia-Pacific Conference on Computer Science and Data Engineering (IEEE CSDE 2026)"
+  conference:
+    name: "11th IEEE Asia-Pacific Conference on Computer Science and Data Engineering (IEEE CSDE 2026)"
+    location: "Cox's Bazar, Bangladesh"
+    date: 2026-11-01/2026-11-03
+  publisher: IEEE
+```
+
+The full record, with affiliations for every author, is in
+[CITATION.cff](CITATION.cff).
+
+## License
+
+MIT - see [LICENSE](LICENSE). Copyright (c) 2026 Md. Habibur Rahman, Piyash
+Mondal, Arnob Paul, Md. Kamrujjaman Zim, Md. Miraj-Ul-Islam, Nusrat Jahan Nuren.
+
+The MIT licence covers this repository's code only. The paper's text and
+figures are © 2026 IEEE, and the dataset's redistribution terms are
+unconfirmed:
+[docs/IEEE_COPYRIGHT_NOTICE.md](docs/IEEE_COPYRIGHT_NOTICE.md).
+# Medprice-XAI-BD
+
+**An explainable and uncertainty-aware machine learning framework for medicine
+price prediction in Bangladesh** - and an honest reproduction of the paper that
+introduced it.
+
+Medprice-XAI-BD predicts the retail price of a medicine in Bangladesh from its
+packaging metadata, and refuses to do it in the three ways that make a
+pharmaceutical price model unusable. The dataset it learns from has **no price
+column at all**: prices sit inside package free text, so a regex-driven
+extractor recovers them (21,714 raw records in, 21,636 valid records out) and
+then the price-bearing columns are thrown away before modelling, because a
+model handed the raw package string is not modelling price, it is reading the
+answer. On top of that the framework answers two questions a bare price number
+cannot: *why* this price (SHAP attribution over the model that actually ships)
+and *how sure are we* (split conformal prediction, distribution-free 90%
+intervals calibrated on a subset held back from fitting). A second task -
+Low / Medium / High price-band classification - runs alongside the regression,
+because a market analyst usually needs the tier, not the Taka.
+
+This repository re-implements the method in `src/medprice_xai/` and rebuilds it
+day by day in `iterative_sprints/`, then compares what it produces against the
+numbers published in the paper. Where the two agree, and where they do not,
+is written down rather than smoothed over.
+
+---
+
+## The four pillars
+
+| Pillar | What it means here | Where it lives |
+|---|---|---|
+| **Explainability** | SHAP attribution over the shipped CatBoost model, reported globally and grouped into four feature groups. Model-internal association, never a causal claim. | `src/medprice_xai/explain.py`, day 09 |
+| **Uncertainty** | Split conformal prediction: distribution-free 90% intervals with a coverage guarantee, plus coverage broken down by price band. | `src/medprice_xai/conformal.py`, day 09 |
+| **Dual task** | Exact price regression in BDT alongside three-class price-band classification. | `src/medprice_xai/models.py`, days 06 and 07 |
+| **Leakage control** | The price is stripped out of the package text before the matrix is built, and a guard fails the build if a price-bearing column survives. | `src/medprice_xai/features.py`, day 04 |
+
+The framework's stated refusals, from `day_01_script.py`: it will not claim
+causality from SHAP values, will not quote a global coverage number without
+also reporting coverage per subgroup, and will not train on the raw package
+text that carries the price.
+
+## The paper
+
+> **Medprice-XAI-BD: A Kind of Explainable & Uncertainty Mindful Machine
+> Learning Framework, for Medicine Price Prediction in Bangladesh**
+>
+> Md. Habibur Rahman, Piyash Mondal, Arnob Paul, Md. Kamrujjaman Zim,
+> Md. Miraj-Ul-Islam, Nusrat Jahan Nuren
+>
+> *11th IEEE Asia-Pacific Conference on Computer Science and Data Engineering
+> (IEEE CSDE 2026)*, Cox's Bazar, Bangladesh, 1-3 November 2026. IEEE.
+
+- DOI: **<not recorded in the supplied PDF>** - no DOI string appears in
+  `paper/4149_paper.pdf`, so none is asserted here.
+- Bibliographic record, figure-by-figure artefact inventory and the paper's
+  claims: [docs/PAPER.md](docs/PAPER.md).
+- Copyright position on the paper's figures and text:
+  [docs/IEEE_COPYRIGHT_NOTICE.md](docs/IEEE_COPYRIGHT_NOTICE.md).
+
+## Repository layout
+
+```
+MEDXAI/
+├── README.md                     this file
+├── CITATION.cff                  machine-readable citation record
+├── LICENSE                       MIT (code only - see docs/IEEE_COPYRIGHT_NOTICE.md)
+├── requirements.txt              pinned runtime floors + optional extras
+├── pyproject.toml                package metadata for src/medprice_xai
+├── src/medprice_xai/             the library - the method, in code
+│   ├── config.py                 seed, paths, split fractions, price bands, hyper-parameters
+│   ├── io.py                     safe reading + column standardisation
+│   ├── extraction.py             Taka amount extraction and price stripping
+│   ├── features.py               leakage-free feature engineering + the guard
+│   ├── splits.py                 the four-way split and the price bands
+│   ├── models.py                 the four regressors, the classifier, the metrics
+│   ├── explain.py                SHAP importance and the four feature groups
+│   └── conformal.py              split conformal prediction
+├── iterative_sprints/            the ten-day build, one folder per day
+│   ├── common.py                 shared helpers (paths, figures, artefact writing)
+│   ├── day_01/ .. day_10/        each: day_NN_script.py, figures/, outputs/
+├── data/bd_medicine_dataset/     the six source CSV exports (see the caveat below)
+├── docs/
+│   ├── DATASET_CARD.md           source, row accounting, price statistics, limits
+│   ├── METHODOLOGY.md            the full method, with file references
+│   ├── RESULTS.md                published results + the reproduction run
+│   ├── PAPER.md                  bibliographic record and art

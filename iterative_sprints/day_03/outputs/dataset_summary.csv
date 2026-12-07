@@ -1,0 +1,2 @@
+medicine_records,valid_price_records,unique_manufacturers,unique_generics,unique_dosage_forms,indications_table_rows,drug_class_table_rows,dosage_form_table_rows,price_min,price_q1,price_median,price_mean,price_q3,price_max
+21714,21636,232,1661,112,2043,453,113,0.09,6.04,16.04,344.745166948142,66.2,340000.0

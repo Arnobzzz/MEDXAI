@@ -1,13 +1,12 @@
-"""Day 03 - ingestion and harmonisation.
+"""Day 03 - what the dataset is made of.
 
-Turns a messy source export into the canonical pack-level table: column names
-resolved, types coerced, derived columns computed, provenance stamped on every
-row. The row accounting matters as much as the result - a build that quietly
-loses a third of the rows is not a build.
+Table I of the paper: the composition of the corpus. It is worth stating plainly,
+because a model trained on 21,714 records spread over 232 manufacturers and
+1,661 generics is a very different proposition from one trained on a tidy
+few thousand rows, and the results have to be read against that.
 
 Outputs:
-    outputs/day_03_build_report.json
-    outputs/day_03_canonical_preview.csv
+    outputs/day_03_dataset_summary.csv
 """
 
 import sys
@@ -17,66 +16,43 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-from medxai import build, load_table, match_columns
-
 
 def main() -> int:
-    banner("Day 03 - ingestion and harmonisation")
+    banner("Day 03 - dataset composition")
 
-    raw_files = sorted(RAW_DIR.glob("*.csv")) if RAW_DIR.exists() else []
-    mapping = {}
-    source_label = ""
+    tables, med, clean, report = load_medicine()
 
-    if raw_files:
-        raw = raw_files[0]
-        raw_df = load_table(raw)
-        mapping = match_columns(raw_df.columns)
-        canonical = build(raw_df, mapping, source_id=raw.stem)
-        source_label = f"data/raw/{raw.name}"
-        print(f"raw export      {source_label}  ({len(raw_df)} rows, {len(raw_df.columns)} columns)")
-    else:
-        canonical, source_label = canonical_frame()
-        mapping = {name: name for name in canonical.columns}
-        print(f"raw export      none attached - using {source_label}")
-        print("                (the attached export will be picked up automatically)")
-
-    banner("Column resolution")
-    rows = [(field, source, "resolved") for field, source in mapping.items()]
-    rows += [(field, "-", "DERIVED") for field in ("product_id", "price_per_mg", "source_id")
-             if field not in mapping]
-    table(rows, ["canonical field", "source column", "status"])
-
-    banner("Row accounting")
-    incomplete = canonical["brand_name"].isna() | canonical["mrrp_bdt"].isna()
-    dropped = int(incomplete.sum())
-    kept = canonical.loc[~incomplete]
-    duplicates = int(kept.duplicated(subset=["product_id"]).sum())
-
-    print(f"  rows built          {len(canonical)}")
-    print(f"  dropped (no brand or no price)   {dropped}")
-    print(f"  rows kept           {len(kept)}")
-    print(f"  repeated product_id {duplicates}")
-    print(f"  unique product_id   {kept['product_id'].nunique()}")
-
-    ensure_dirs()
-    preview = OUTPUT_DIR / "day_03_canonical_preview.csv"
-    kept.head(10).to_csv(preview, index=False)
-
-    payload = {
-        "day": 3,
-        "source": source_label,
-        "mapping": mapping,
-        "rows_built": int(len(canonical)),
-        "rows_dropped": dropped,
-        "rows_kept": int(len(kept)),
-        "duplicate_product_ids": duplicates,
-        "unique_product_ids": int(kept["product_id"].nunique()),
-        "derived_columns": ["product_id", "price_per_mg", "source_id"],
-        "seed": SEED,
+    composition = {
+        "medicine_records": int(len(med)),
+        "valid_price_records": int(report["valid_rows"]),
+        "unique_manufacturers": int(med["manufacturer"].nunique()),
+        "unique_generics": int(med["generic"].nunique()),
+        "unique_dosage_forms": int(med["dosage_form"].nunique()),
+        "indications_table_rows": int(len(tables["indication"])),
+        "drug_class_table_rows": int(len(tables["drug_class"])),
+        "dosage_form_table_rows": int(len(tables["dosage_form"])),
+        "price_min": report["price_min_bdt"],
+        "price_q1": report["price_q1_bdt"],
+        "price_median": report["price_median_bdt"],
+        "price_mean": report["price_mean_bdt"],
+        "price_q3": report["price_q3_bdt"],
+        "price_max": report["price_max_bdt"],
     }
-    path = write_json(payload, "day_03_build_report.json")
-    print(f"\nbuild report written to {path}")
-    print(f"preview written to {preview}")
+
+    banner("Table I - dataset description")
+    table([(k, f"{v:,.2f}" if isinstance(v, float) else v) for k, v in composition.items()],
+          ["measure", "value"])
+
+    banner("Category breadth")
+    for column, label in (("manufacturer", "manufacturers"), ("generic", "generics"),
+                           ("dosage_form", "dosage forms"), ("type", "medicine types")):
+        if column in med.columns:
+            counts = med[column].value_counts()
+            print(f"  {label:<16} {counts.size:>6} distinct   top: {counts.index[0]} ({counts.iloc[0]})")
+
+    frame = pd.DataFrame([composition])
+    path = write_csv(frame, "day_03_dataset_summary.csv")
+    print(f"\ncomposition written to {path}")
     return 0
 
 

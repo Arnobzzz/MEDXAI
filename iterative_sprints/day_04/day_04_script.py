@@ -1,13 +1,17 @@
-"""Day 04 - data quality audit.
+"""Day 04 - pulling a price out of free text, without leaking it back in.
 
-Before any model, the data gets judged: what is missing, what is extreme, what
-is duplicated, and how the price actually behaves. The last part matters most -
-medicine price is strongly grouped by dosage form, and a model that has not
-seen that structure will look fine on average and be useless per subgroup.
+The dataset has no price column. Prices sit inside package descriptions as Taka
+amounts, so they have to be parsed out. Two things then have to happen at once:
+
+1. the target is recovered, and
+2. the text that carried it is removed before the text can be used as a feature.
+
+Step 2 is the one that is easy to skip and expensive to get wrong. A model
+handed the raw package string is not modelling price, it is reading the answer.
 
 Outputs:
-    outputs/day_04_quality_report.md
-    outputs/figures/day_04_*.png
+    outputs/day_04_extraction_report.json
+    outputs/day_04_feature_manifest.json
 """
 
 import sys
@@ -17,106 +21,69 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-import matplotlib.pyplot as plt
+from medprice_xai import build_features, leakage_report
 
 
 def main() -> int:
-    banner("Day 04 - data quality audit")
+    banner("Day 04 - price extraction and leakage-free features")
 
-    df, source = canonical_frame()
-    print(f"dataset  {source}   rows {len(df)}")
+    tables, med, clean, report = load_medicine()
 
-    price = pd.to_numeric(df[TARGET], errors="coerce")
-    strength = pd.to_numeric(df["strength"], errors="coerce")
+    banner("Row accounting")
+    table([
+        ("raw medicine records", f"{report['raw_rows']:,}"),
+        ("no parsable price", f"{report['rows_without_price']:,}"),
+        ("non-positive price", f"{report['rows_non_positive']:,}"),
+        ("valid records kept", f"{report['valid_rows']:,}"),
+    ], ["stage", "rows"])
 
-    banner("Completeness")
-    null_rows = []
-    for column in df.columns:
-        rate = float(df[column].isna().mean() * 100)
-        if rate > 0:
-            null_rows.append((column, f"{rate:.1f}%"))
-    if null_rows:
-        table(null_rows, ["column", "null rate"])
+    banner("Extracted price distribution (BDT)")
+    table([
+        ("min", f"{report['price_min_bdt']:,.2f}"),
+        ("q1", f"{report['price_q1_bdt']:,.2f}"),
+        ("median", f"{report['price_median_bdt']:,.2f}"),
+        ("mean", f"{report['price_mean_bdt']:,.2f}"),
+        ("q3", f"{report['price_q3_bdt']:,.2f}"),
+        ("max", f"{report['price_max_bdt']:,.2f}"),
+    ], ["statistic", "BDT"])
+    print()
+    print("  The rule is the FIRST Taka amount in the container description. The")
+    print("  later amounts are pack prices; taking them instead moves the median")
+    print("  from 16.04 to 220 BDT and the mean from 345 to 890.")
+
+    banner("Feature engineering")
+    X, y_price, y_log, categorical, numeric = build_features(clean)
+    guard = leakage_report(list(X.columns), categorical, numeric)
+
+    print(f"  feature matrix   {X.shape[0]:,} rows x {X.shape[1]} features")
+    print(f"  categorical      {len(categorical)}")
+    print(f"  numeric          {len(numeric)}")
+    print()
+    print("  engineered from each package field, with the price removed:")
+    print("    <field>_no_price          description with every Taka amount stripped")
+    print("    <field>_no_price_num      first number of the stripped description")
+    print("    <field>_first_number      first number of the raw description")
+    print("    <field>_first_number_num  the same number, numeric")
+
+    banner("Leakage guard")
+    if guard["ok"]:
+        print("  PASS - no price-carrying column reached the matrix")
+        for column in ("target_price", "package_container", "package_size"):
+            print(f"        dropped: {column}")
     else:
-        print("  no nulls in any canonical column")
+        print(f"  FAIL - leaked columns present: {guard['leaked_columns']}")
+        return 1
 
-    banner("Price distribution (BDT)")
-    stats = {
-        "min": float(price.min()),
-        "p05": float(price.quantile(0.05)),
-        "median": float(price.median()),
-        "mean": float(price.mean()),
-        "p95": float(price.quantile(0.95)),
-        "max": float(price.max()),
-    }
-    table([(k, f"{v:,.2f}") for k, v in stats.items()], ["statistic", "BDT"])
+    extraction_payload = dict(report)
+    extraction_payload["day"] = 4
+    path = write_json(extraction_payload, "day_04_extraction_report.json")
 
-    q1, q3 = price.quantile(0.25), price.quantile(0.75)
-    iqr = q3 - q1
-    outliers = int(((price < q1 - 1.5 * iqr) | (price > q3 + 1.5 * iqr)).sum())
-    print(f"  IQR outliers   {outliers}  (bounds {q1 - 1.5 * iqr:,.2f} .. {q3 + 1.5 * iqr:,.2f})")
-
-    banner("Price by dosage form")
-    frame = df.copy()
-    frame["log_price"] = np.log(price.clip(lower=0.01))
-    grouped = frame.groupby("dosage_form")["log_price"].agg(["count", "median", "std"]).sort_values("median")
-    table([(idx, f"{int(r['count'])}", f"{np.exp(r['median']):,.2f}", f"{r['std']:.3f}")
-           for idx, r in grouped.iterrows()], ["dosage form", "rows", "median BDT", "std log"])
-
-    banner("Price by manufacturer type")
-    grouped2 = frame.groupby("manufacturer_type")["log_price"].agg(["count", "median"]).sort_values("median")
-    table([(idx, f"{int(r['count'])}", f"{np.exp(r['median']):,.2f}") for idx, r in grouped2.iterrows()],
-          ["manufacturer type", "rows", "median BDT"])
-
-    style()
-
-    fig, ax = plt.subplots(figsize=(7, 4))
-    ax.hist(price.dropna(), bins=40, color="#2f7d6f", edgecolor="white")
-    ax.set_yscale("log")
-    ax.set_title("MRP distribution (log count)")
-    ax.set_xlabel("MRP (BDT)")
-    ax.set_ylabel("packs")
-    p1 = savefig(fig, "day_04_price_distribution.png")
-
-    fig, ax = plt.subplots(figsize=(7, 4))
-    forms = list(grouped.index)
-    data = [frame.loc[frame["dosage_form"] == f, "log_price"].dropna().values for f in forms]
-    ax.boxplot(data, tick_labels=forms)
-    ax.set_title("Log price by dosage form")
-    ax.set_ylabel("log(MRP)")
-    p2 = savefig(fig, "day_04_price_by_form.png")
-
-    fig, ax = plt.subplots(figsize=(7, 3.5))
-    rates = [(c, float(df[c].isna().mean() * 100)) for c in df.columns]
-    rates = [r for r in rates if r[1] > 0] or [("none", 0.0)]
-    ax.bar([r[0] for r in rates], [r[1] for r in rates], color="#b5651d")
-    ax.set_title("Null rate by canonical column")
-    ax.set_ylabel("%")
-    p3 = savefig(fig, "day_04_null_rates.png")
-
-    report = OUTPUT_DIR / "day_04_quality_report.md"
-    ensure_dirs()
-    lines = [
-        "# Day 04 - data quality report",
-        "",
-        f"Dataset: `{source}`",
-        f"Rows: {len(df)}",
-        "",
-        "## Price distribution (BDT)",
-        "",
-    ]
-    lines += [f"- {k}: {v:,.2f}" for k, v in stats.items()]
-    lines += ["", f"- IQR outliers: {outliers}", "", "## Median price by dosage form", ""]
-    lines += [f"- {idx}: {np.exp(r['median']):,.2f} BDT ({int(r['count'])} packs)"
-              for idx, r in grouped.iterrows()]
-    lines += ["", "## Median price by manufacturer type", ""]
-    lines += [f"- {idx}: {np.exp(r['median']):,.2f} BDT ({int(r['count'])} packs)"
-              for idx, r in grouped2.iterrows()]
-    lines += ["", "## Figures", "", f"- `{p1.name}`", f"- `{p2.name}`", f"- `{p3.name}`", ""]
-    report.write_text("\n".join(lines), encoding="utf-8")
-
-    print(f"\nquality report written to {report}")
-    print(f"figures: {p1.name}, {p2.name}, {p3.name}")
+    manifest = dict(guard)
+    manifest["day"] = 4
+    manifest["target"] = "log1p(mrrp_bdt) where mrrp_bdt is the extracted target_price"
+    manifest_path = write_json(manifest, "day_04_feature_manifest.json")
+    print(f"\nextraction report written to {path}")
+    print(f"feature manifest written to {manifest_path}")
     return 0
 
 

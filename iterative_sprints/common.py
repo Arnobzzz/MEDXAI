@@ -99,8 +99,32 @@ def published(day: str, filename: str) -> Path:
     return day_dir(day) / "outputs" / filename
 
 
+def ensure_dataset() -> None:
+    """Rebuild the two large source tables if only their chunks are present.
+
+    `medicine.csv` and `generic.csv` are committed as numbered row chunks,
+    because the connector used to publish this repository caps a request at
+    roughly half a megabyte. A fresh clone therefore has the chunks and not the
+    tables, so the tables are rebuilt here - on the byte level, so the CRLF line
+    endings survive - before anything tries to read them.
+
+    The operation is idempotent: a table that is already present is left alone.
+    """
+    for name in ("medicine.csv", "generic.csv"):
+        target = DATASET_DIR / name
+        if target.exists():
+            continue
+        parts = sorted(DATASET_DIR.glob(name + ".part-*"))
+        if not parts:
+            continue
+        body = b"".join(part.read_bytes() for part in parts)
+        target.write_bytes(body)
+        print(f"  rebuilt {name} from {len(parts)} chunk(s) ({len(body):,} bytes)")
+
+
 def load_medicine():
     """The medicine table with the target price extracted and cleaned."""
+    ensure_dataset()
     tables = load_tables(DATASET_DIR)
     med = tables["medicine"].copy()
     clean, report = build_clean_table(med)

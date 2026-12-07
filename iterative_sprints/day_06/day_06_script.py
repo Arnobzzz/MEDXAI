@@ -1,13 +1,16 @@
-"""Day 06 - the transparent baseline.
+"""Day 06 - four regression models on the same split.
 
-A regularised linear model on log price, scored against a mean predictor. The
-baseline is deliberately dull: if a boosted forest cannot beat a ridge by a
-wide margin on a held-out split, the boosted forest is not earning its
-complexity and the honest thing is to ship the ridge.
+Random Forest, XGBoost, LightGBM and CatBoost, all trained on log price and all
+scored in Bangladeshi Taka. CatBoost is expected to win because the feature
+set is dominated by high-cardinality categoricals, which is exactly what
+ordered boosting is for - but that is a hypothesis, and this is the day that
+tests it.
 
 Outputs:
-    outputs/day_06_baseline_metrics.json
-    outputs/figures/day_06_*.png
+    outputs/day_06_model_metrics.csv
+    outputs/day_06_model_comparison.png
+    outputs/day_06_actual_vs_predicted.png
+    outputs/best_model.joblib
 """
 
 import sys
@@ -17,80 +20,95 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-import matplotlib.pyplot as plt
-from sklearn.linear_model import Ridge
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from medprice_xai import build_features, four_way_split, train_regressors
+
+PUBLISHED = "bd_medicine_model_metrics.csv"
 
 
 def main() -> int:
-    banner("Day 06 - the transparent baseline")
+    banner("Day 06 - regression model comparison")
 
-    df, source = canonical_frame()
-    X, y, names = build_matrix(df)
-    train_idx, test_idx = split_indices(len(y), test_size=0.2)
+    tables, med, clean, report = load_medicine()
+    X, y_price, y_log, categorical, numeric = build_features(clean)
+    splits = four_way_split(X, y_price, y_log)
 
-    print(f"dataset   {source}")
-    print(f"split     {len(train_idx)} train / {len(test_idx)} test   (seed {SEED})")
+    train, validation, test = splits["train"], splits["validation"], splits["test"]
+    X_train, X_val, X_test = X.iloc[train], X.iloc[validation], X.iloc[test]
+    y_train_log, y_val_log, y_test_log = y_log.iloc[train], y_log.iloc[validation], y_log.iloc[test]
+    y_test_price = y_price.iloc[test]
 
-    X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
-    y_train, y_test = y[train_idx], y[test_idx]
-    price_test = np.exp(y_test)
+    print(f"  train {len(train):,}   test {len(test):,}   seed {SEED}")
+    print("  training four models on log price; scoring on the BDT scale\n")
 
-    model = make_pipeline(StandardScaler(), Ridge(alpha=1.0))
-    model.fit(X_train, y_train)
-    log_pred = np.clip(model.predict(X_test), -10.0, 20.0)
-    pred = np.exp(log_pred)
+    metrics, fitted = train_regressors(
+        X_train, y_train_log, X_val, y_val_log, X_test, y_test_log, categorical, numeric
+    )
 
-    mean_pred = np.full(len(y_test), np.exp(y_train.mean()))
+    banner("Table II - regression model comparison")
+    table([(r["model"], f"{r['MAE_BDT']:,.2f}", f"{r['RMSE_BDT']:,.2f}", f"{r['R2']:.4f}",
+            f"{r['MAPE_percent']:.2f}") for _, r in metrics.iterrows()],
+          ["model", "MAE BDT", "RMSE BDT", "R2", "MAPE %"])
 
-    banner("Held-out performance")
-    ridge = price_metrics(price_test, pred)
-    naive = price_metrics(price_test, mean_pred)
-    table([
-        ("ridge on log price", f"{ridge['MAE_BDT']:,.2f}", f"{ridge['RMSE_BDT']:,.2f}",
-         f"{ridge['MAPE_pct']:.1f}%", f"{ridge['R2']:+.3f}", f"{ridge['R2_log']:+.3f}"),
-        ("mean predictor", f"{naive['MAE_BDT']:,.2f}", f"{naive['RMSE_BDT']:,.2f}",
-         f"{naive['MAPE_pct']:.1f}%", f"{naive['R2']:+.3f}", f"{naive['R2_log']:+.3f}"),
-    ], ["model", "MAE BDT", "RMSE BDT", "MAPE", "R2 (BDT)", "R2 (log)"])
+    best = metrics.iloc[0]
+    print(f"\n  best on RMSE: {best['model']}  (MAE {best['MAE_BDT']:,.2f} BDT, R2 {best['R2']:.4f})")
 
-    banner("Bias")
-    print(f"  mean signed error   {ridge['bias_BDT']:+.2f} BDT")
-    print("  a negative bias means the model under-predicts: it is pricing cheap")
-    print("  packs too high and expensive packs too low, which flatters MAPE.")
+    reference_path = published("06", PUBLISHED)
+    if reference_path.exists():
+        banner("Against the published run")
+        reference = pd.read_csv(reference_path).set_index("model")
+        rows = []
+        for _, r in metrics.iterrows():
+            name = r["model"]
+            if name in reference.index:
+                rows.append((name, f"{r['MAE_BDT']:,.2f}", f"{reference.loc[name, 'MAE_BDT']:,.2f}",
+                             f"{r['RMSE_BDT']:,.2f}", f"{reference.loc[name, 'RMSE_BDT']:,.2f}"))
+        table(rows, ["model", "MAE now", "MAE published", "RMSE now", "RMSE published"])
+        print()
+        print("  The published numbers come from the paper's run of this pipeline.")
+        print("  A small difference here is expected: library versions and the split")
+        print("  RNG can move a boosted model by a fraction of a BDT. A large one")
+        print("  would mean the pipeline changed, not the hardware.")
+
+    path = write_csv(metrics, "day_06_model_metrics.csv")
+
+    import joblib
+    ensure_dirs()
+    model_path = OUTPUT_DIR / "best_model.joblib"
+    joblib.dump({"model": fitted[str(best["model"])], "label": str(best["model"]),
+                 "features": list(X.columns), "seed": SEED}, model_path)
 
     style()
+    fig, ax = plt.subplots(figsize=(6, 4))
+    labels = metrics["model"].tolist()
+    maes = metrics["MAE_BDT"].tolist()
+    rmses = metrics["RMSE_BDT"].tolist()
+    ax.bar([l for l in labels], maes, color="#2f7d6f", label="MAE")
+    ax.set_ylabel("MAE (BDT)")
+    ax2 = ax.twinx()
+    ax2.bar([l for l in labels], rmses, color="#b5651d", alpha=0.55, label="RMSE")
+    ax2.set_ylabel("RMSE (BDT)")
+    ax.set_title("Regression model comparison")
+    ax.legend(loc="upper left")
+    p1 = savefig(fig, "day_06_model_comparison.png")
+
+    predicted = fitted[str(best["model"])].predict(X_test)
+    actual = y_test_price.to_numpy()
+    predicted_price = np.maximum(np.expm1(np.asarray(predicted, dtype=float)), 0)
 
     fig, ax = plt.subplots(figsize=(5, 5))
-    ax.scatter(price_test, pred, s=18, alpha=0.6, color="#2f7d6f", edgecolor="none")
-    lo = float(min(price_test.min(), pred.min()))
-    hi = float(max(price_test.max(), pred.max()))
+    ax.scatter(actual, predicted_price, s=10, alpha=0.5, color="#2f7d6f", edgecolor="none")
+    lo, hi = float(min(actual.min(), predicted_price.min())), float(max(actual.max(), predicted_price.max()))
     ax.plot([lo, hi], [lo, hi], "--", color="#b5651d", linewidth=1.5)
-    ax.set_xlabel("actual MRP (BDT)")
-    ax.set_ylabel("predicted MRP (BDT)")
-    ax.set_title("Ridge baseline: predicted vs actual")
-    p1 = savefig(fig, "day_06_predicted_vs_actual.png")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("actual price (BDT)")
+    ax.set_ylabel("predicted price (BDT)")
+    ax.set_title("Actual vs predicted (log-log)")
+    p2 = savefig(fig, "day_06_actual_vs_predicted.png")
 
-    fig, ax = plt.subplots(figsize=(6, 4))
-    residuals = price_test - pred
-    ax.hist(residuals, bins=40, color="#2f7d6f", edgecolor="white")
-    ax.axvline(0, color="#b5651d", linestyle="--", linewidth=1.5)
-    ax.set_title("Residual distribution (BDT)")
-    ax.set_xlabel("actual - predicted")
-    ax.set_ylabel("packs")
-    p2 = savefig(fig, "day_06_residuals.png")
-
-    payload = {
-        "day": 6,
-        "source": source,
-        "model": "StandardScaler + Ridge(alpha=1.0) on log price",
-        "split": {"seed": SEED, "n_train": int(len(train_idx)), "n_test": int(len(test_idx))},
-        "ridge": ridge,
-        "mean_predictor": naive,
-        "figures": [p1.name, p2.name],
-    }
-    path = write_json(payload, "day_06_baseline_metrics.json")
-    print(f"\nbaseline metrics written to {path}")
+    print(f"\nmetrics written to {path}")
+    print(f"best model ({best['model']}) saved to {model_path}")
+    print(f"figures: {p1.name}, {p2.name}")
     return 0
 
 

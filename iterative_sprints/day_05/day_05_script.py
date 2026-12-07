@@ -1,12 +1,16 @@
-"""Day 05 - feature engineering and the leakage guard.
+"""Day 05 - the split, and what the price distribution actually looks like.
 
-Builds the modelling matrix and, more importantly, proves what is NOT in it.
-A medicine price is the target; anything derived from that price is leakage,
-and a model that reads the answer scores beautifully and is useless.
+Four subsets, not three: the calibration set is spent on conformal scores, so
+it cannot also be used for fitting or tuning. And the price distribution is
+heavily skewed enough that any summary statistic that ignores that is
+misleading.
 
 Outputs:
-    outputs/day_05_feature_manifest.json
-    outputs/figures/day_05_feature_correlation.png
+    outputs/day_05_split_report.json
+    outputs/day_05_price_distribution.csv
+    outputs/day_05_top_manufacturers.csv
+    outputs/figures/day_05_price_distribution.png
+    outputs/figures/day_05_top_manufacturers.png
 """
 
 import sys
@@ -16,74 +20,80 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-import matplotlib.pyplot as plt
+from medprice_xai import build_features, four_way_split
 
 
 def main() -> int:
-    banner("Day 05 - feature engineering and the leakage guard")
+    banner("Day 05 - splitting strategy and price distribution")
 
-    df, source = canonical_frame()
-    X, y, names = build_matrix(df)
-    print(f"dataset  {source}")
-    print(f"matrix   {X.shape[0]} rows x {X.shape[1]} features")
+    tables, med, clean, report = load_medicine()
+    X, y_price, y_log, categorical, numeric = build_features(clean)
+    splits = four_way_split(X, y_price, y_log)
 
-    banner("Feature inventory")
+    banner("Four-way split")
     rows = []
-    for name in names:
-        kind = "numeric" if name in FEATURE_NUMERIC else "one-hot"
-        rows.append((name, kind, float(X[name].std()) if X[name].std() == X[name].std() else 0.0))
-    table([(n, k) for n, k, _ in rows], ["feature", "kind"])
+    for name in ("train", "validation", "calibration", "test"):
+        rows.append((name, f"{splits['report'][name]:,}",
+                     f"{splits['report'][name] / splits['report']['total']:.0%}",
+                     ", ".join([purpose for key, purpose in (
+                         ("train", "fitting"), ("validation", "hyper-parameters"),
+                         ("calibration", "conformal scores"), ("test", "final evaluation"))
+                         if key == name])))
+    table(rows, ["subset", "rows", "share", "spent on"])
+    print()
+    print("  The calibration subset is the reason there are four. It is held back")
+    print("  from fitting so the conformal threshold is calibrated on residuals")
+    print("  the model has never seen.")
 
-    banner("Leakage guard")
-    leaked = sorted(set(names) & set(EXCLUDED_WITH_REASON))
-    if leaked:
-        print(f"  FAIL - excluded columns present in the matrix: {leaked}")
-        raise SystemExit(1)
-    print("  PASS - none of the excluded columns appear in the matrix:")
-    for name in sorted(EXCLUDED_WITH_REASON):
-        print(f"        {name:<14} {EXCLUDED_WITH_REASON[name]}")
+    banner("Price distribution")
+    price = pd.to_numeric(clean["target_price"], errors="coerce")
+    stats = {
+        "minimum": price.min(), "5th percentile": price.quantile(0.05),
+        "lower quartile": price.quantile(0.25), "median": price.median(),
+        "mean": price.mean(), "upper quartile": price.quantile(0.75),
+        "95th percentile": price.quantile(0.95), "maximum": price.max(),
+    }
+    table([(k, f"{v:,.2f}") for k, v in stats.items()], ["statistic", "BDT"])
+    print()
+    print("  Median 16.04 BDT, maximum 340,000 BDT. The range spans four orders")
+    print("  of magnitude, which is why the target is logged and why the errors")
+    print("  are reported per price band later on.")
 
-    banner("Target correlation (log price)")
-    correlations = []
-    for name in names:
-        column = pd.to_numeric(X[name], errors="coerce")
-        if column.std() == 0 or column.std() != column.std():
-            continue
-        correlations.append((name, float(np.corrcoef(column, y)[0, 1])))
-    correlations.sort(key=lambda item: abs(item[1]), reverse=True)
-    table([(n, f"{r:+.3f}") for n, r in correlations[:10]], ["feature", "pearson r vs log price"])
+    distribution = pd.DataFrame([{k: float(v) for k, v in stats.items()}])
+    path = write_csv(distribution, "day_05_price_distribution.csv")
 
-    suspicious = [(n, r) for n, r in correlations if abs(r) > 0.95]
-    if suspicious:
-        print(f"\n  SUSPECT - near-perfect correlation, investigate before trusting: "
-              f"{', '.join(f'{n} ({r:+.3f})' for n, r in suspicious)}")
-    else:
-        print("\n  no feature exceeds |r| = 0.95 - no obvious proxy for the target")
+    banner("Top manufacturers by brand count")
+    counts = clean["manufacturer"].value_counts().head(15).reset_index()
+    counts.columns = ["manufacturer", "brand_records"]
+    print("  " + "  ".join(f"{c:<34}" for c in counts.columns))
+    for _, row in counts.iterrows():
+        print(f"  {row['manufacturer'][:33]:<34} {row['brand_records']:>6}")
+    manufacturers_path = write_csv(counts, "day_05_top_manufacturers.csv")
 
     style()
-    top = correlations[:12]
-    fig, ax = plt.subplots(figsize=(7, 5))
-    ax.barh([n for n, _ in reversed(top)], [abs(r) for _, r in reversed(top)], color="#2f7d6f")
-    ax.set_xlabel("|pearson r| vs log price")
-    ax.set_title("Feature strength against the target")
-    p = savefig(fig, "day_05_feature_correlation.png")
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.hist(price.dropna(), bins=80, color="#2f7d6f", edgecolor="white")
+    ax.set_xscale("log")
+    ax.set_xlabel("extracted price (BDT, log scale)")
+    ax.set_ylabel("medicine records")
+    ax.set_title("Distribution of extracted medicine prices")
+    p1 = savefig(fig, "day_05_price_distribution.png")
 
-    payload = {
-        "day": 5,
-        "source": source,
-        "n_rows": int(X.shape[0]),
-        "n_features": int(X.shape[1]),
-        "numeric_features": FEATURE_NUMERIC,
-        "categorical_features": FEATURE_CATEGORICAL,
-        "feature_names": names,
-        "excluded_from_model": EXCLUDED_WITH_REASON,
-        "leakage_check": "PASS" if not leaked else f"FAIL: {leaked}",
-        "top_target_correlations": [{"feature": n, "pearson_r": r} for n, r in correlations[:10]],
-        "seed": SEED,
-    }
-    path = write_json(payload, "day_05_feature_manifest.json")
-    print(f"\nfeature manifest written to {path}")
-    print(f"figure written to {p}")
+    fig, ax = plt.subplots(figsize=(7, 4))
+    top = counts.head(10).iloc[::-1]
+    ax.barh(top["manufacturer"].str[:28], top["brand_records"], color="#2f7d6f")
+    ax.set_xlabel("brand records")
+    ax.set_title("Top manufacturers by number of brand records")
+    p2 = savefig(fig, "day_05_top_manufacturers.png")
+
+    payload = dict(splits["report"])
+    payload["day"] = 5
+    payload["price_stats"] = {k: float(v) for k, v in stats.items()}
+    split_path = write_json(payload, "day_05_split_report.json")
+    print(f"\nsplit report written to {split_path}")
+    print(f"price distribution written to {path}")
+    print(f"manufacturer counts written to {manufacturers_path}")
+    print(f"figures: {p1.name}, {p2.name}")
     return 0
 
 

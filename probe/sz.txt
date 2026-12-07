@@ -9327,4 +9327,12 @@ is attributed to the long-tailed price distribution.
 
 Bands: Low <= 10 BDT, Medium (10, 50] BDT, High > 50 BDT.
 
-### Table IV - top SHAP feature impor
+### Table IV - top SHAP feature importance
+
+| Rank | Feature | Mean absolute SHAP |
+|---:|---|---:|
+| 1 | Dosage form | 0.2892 |
+| 2 | Package size without price | 0.2556 |
+| 3 | Package container without price | 0.2453 |
+| 4 | Package container first number | 0.2261 |
+| 5 | 

@@ -355,6 +355,17 @@ string dtype inference, which the feature builder has to handle explicitly
 any run are recorded in `outputs/day_01_environment.json` and
 `outputs/day_10_reproducibility_manifest.json`.
 
+### One thing left to do, and it is one word
+
+`.github/workflows/ci.yml` still runs `pytest -q --cov=medxai`. The package was
+renamed to `medprice_xai` when the scaffold was replaced, so the coverage target
+now measures nothing. The change is `--cov=medxai` to `--cov=medprice_xai`.
+
+It is not applied here because the token publishing this repository cannot write
+to `.github/workflows/` - GitHub reserves that path for workflow permissions.
+Everything else in CI is correct: the workflow installs `requirements.txt`, the
+package, and runs the test suite.
+
 ### Deviations from the paper
 
 1. **Split sizes** - 12,980 / 2,164 / 2,164 / 4,328 against the paper's

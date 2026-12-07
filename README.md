@@ -355,16 +355,26 @@ string dtype inference, which the feature builder has to handle explicitly
 any run are recorded in `outputs/day_01_environment.json` and
 `outputs/day_10_reproducibility_manifest.json`.
 
-### One thing left to do, and it is one word
+### Two edits left, and both are in one file
 
-`.github/workflows/ci.yml` still runs `pytest -q --cov=medxai`. The package was
-renamed to `medprice_xai` when the scaffold was replaced, so the coverage target
-now measures nothing. The change is `--cov=medxai` to `--cov=medprice_xai`.
+`.github/workflows/ci.yml` is the only file in this repository that the token
+publishing it cannot write - GitHub reserves that path for workflow
+permissions. Two lines in it need a maintainer with workflow permission:
 
-It is not applied here because the token publishing this repository cannot write
-to `.github/workflows/` - GitHub reserves that path for workflow permissions.
-Everything else in CI is correct: the workflow installs `requirements.txt`, the
-package, and runs the test suite.
+1. `pytest -q --cov=medxai` must read `pytest -q --cov=medprice_xai`. The
+   package was renamed to `medprice_xai` when the scaffold was replaced, so the
+   coverage target currently measures nothing. It is one word.
+2. The matrix `["3.10", "3.11", "3.12"]` must read `["3.11", "3.12"]`. The
+   dependency floors in `requirements.txt` - numpy 2.4 and pandas 3.0 - publish
+   no wheels for Python 3.10, so that leg of the matrix cannot install and
+   fails before it runs a single test. `pyproject.toml` declares
+   `requires-python = ">=3.11"` for the same reason.
+
+Everything else in CI is correct and passes as it stands: the workflow
+installs `requirements.txt` and the package, `ruff check .` is clean under the
+rule set pinned in `pyproject.toml`, and the test suite is green. The second
+workflow, `.github/workflows/reproducibility.yml`, already runs `pytest -q` and
+all ten day scripts.
 
 ### Deviations from the paper
 

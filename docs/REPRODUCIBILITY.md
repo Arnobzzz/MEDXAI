@@ -26,8 +26,10 @@ The run recorded in this repository (`outputs/day_01_environment.json` and
 | joblib | 1.6.0 |
 | seed | 42 |
 
-The CI workflow (`.github/workflows/ci.yml`) tests against Python 3.10, 3.11
-and 3.12.
+The CI workflow (`.github/workflows/ci.yml`) tests against Python 3.11 and
+3.12. Python 3.10 is not a supported target: the dependency floors in
+`requirements.txt` (numpy 2.4, pandas 3.0) publish no wheels for 3.10, so
+`pyproject.toml` declares `requires-python = ">=3.11"`.
 
 `pandas` 3.x is worth a note: it infers text columns as the `str` dtype rather
 than `object`, so the feature builder checks for both

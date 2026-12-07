@@ -62,6 +62,25 @@ ALIASES: dict = {
     "retrieved_at": ["retrieved_at", "retrieved", "retrieval_date", "as_of", "updated_at", "timestamp"],
 }
 
+
+#: what each canonical field means, for humans
+FIELD_DOCS: dict = {
+    "product_id": "Stable hash of the natural key. Derived by the build step, never sourced.",
+    "brand_name": "Brand as printed on the pack. A proxy for price tier, so excluded from the model.",
+    "generic_name": "Normalised salt, lowercase and salt-first, so brands of one molecule merge.",
+    "strength": "Amount of active ingredient per unit, in strength_unit.",
+    "strength_unit": "mg, mL, IU or mcg. Without it, strength values are not comparable.",
+    "dosage_form": "Tablet, capsule, syrup, injection, cream, drops. Strong price driver and an audit dimension.",
+    "pack_size": "Units per pack. Dominates raw MRP, so it becomes a feature rather than a confound.",
+    "manufacturer": "Company name, free text.",
+    "manufacturer_type": "generic / branded / multinational / local. A key audit dimension.",
+    "mrrp_bdt": "Maximum retail price in Bangladeshi taka. The target.",
+    "price_per_mg": "mrrp_bdt / (strength * pack_size). Derived. Never a model input - that is leakage.",
+    "is_essential": "On the national Essential Medicines List. Unknown stays unknown, never False.",
+    "source_id": "Provenance for every row. Mandatory.",
+    "retrieved_at": "When the row was observed. Price lists are revised, so history needs an archive.",
+}
+
 REQUIRED_FIELDS = [f for f, (_, req) in CANONICAL_FIELDS.items() if req]
 OPTIONAL_FIELDS = [f for f, (_, req) in CANONICAL_FIELDS.items() if not req]
 

@@ -1,15 +1,61 @@
 cff-version: 1.2.0
-message: "If you use this framework, please cite the repository and the model card."
-title: "Medprice-XAI-BD: An Explainable and Uncertainty-Aware Machine Learning Framework for Medicine Price Prediction in Bangladesh"
+message: "If you use this software, please cite the paper below."
+title: "Medprice-XAI-BD: A Kind of Explainable & Uncertainty Mindful Machine Learning Framework, for Medicine Price Prediction in Bangladesh"
 type: software
-authors:
-  - family-names: Paul
-    given-names: Arnob
+version: 1.0.0
 repository-code: "https://github.com/Arnobzzz/MEDXAI"
 license: MIT
 keywords:
   - explainable AI
   - uncertainty quantification
   - conformal prediction
-  - healthcare
+  - healthcare analytics
+  - medicine price prediction
   - Bangladesh
+authors:
+  - family-names: Rahman
+    given-names: Md. Habibur
+    affiliation: "Department of Electrical and Electronic Engineering, Hajee Mohammad Danesh Science and Technology University (HMDSTU)"
+  - family-names: Mondal
+    given-names: Piyash
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  - family-names: Paul
+    given-names: Arnob
+    affiliation: "Department of Electrical and Electronic Engineering, Shahjalal University of Science and Technology (SUST)"
+  - family-names: Zim
+    given-names: Md. Kamrujjaman
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  - family-names: Miraj-Ul-Islam
+    given-names: Md.
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  - family-names: Nuren
+    given-names: Nusrat Jahan
+    affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+preferred-citation:
+  type: article
+  title: "Medprice-XAI-BD: A Kind of Explainable & Uncertainty Mindful Machine Learning Framework, for Medicine Price Prediction in Bangladesh"
+  authors:
+    - family-names: Rahman
+      given-names: Md. Habibur
+      affiliation: "Department of Electrical and Electronic Engineering, Hajee Mohammad Danesh Science and Technology University (HMDSTU)"
+    - family-names: Mondal
+      given-names: Piyash
+      affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+    - family-names: Paul
+      given-names: Arnob
+      affiliation: "Department of Electrical and Electronic Engineering, Shahjalal University of Science and Technology (SUST)"
+    - family-names: Zim
+      given-names: Md. Kamrujjaman
+      affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+    - family-names: Miraj-Ul-Islam
+      given-names: Md.
+      affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+    - family-names: Nuren
+      given-names: Nusrat Jahan
+      affiliation: "Department of Computer Science and Engineering, International University of Business Agriculture and Technology (IUBAT)"
+  collection-title: "11th IEEE Asia-Pacific Conference on Computer Science and Data Engineering (IEEE CSDE 2026)"
+  conference:
+    name: "11th IEEE Asia-Pacific Conference on Computer Science and Data Engineering (IEEE CSDE 2026)"
+    location: "Cox's Bazar, Bangladesh"
+    date: 2026-11-01/2026-11-03
+  publisher: IEEE

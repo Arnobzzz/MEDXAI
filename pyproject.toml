@@ -3,26 +3,65 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "medxai"
-version = "0.1.0"
+name = "medprice_xai"
+version = "1.0.0"
 description = "Medprice-XAI-BD: explainable and uncertainty-aware ML framework for medicine price prediction in Bangladesh"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "Arnob" }]
-keywords = ["explainable-ai", "uncertainty-quantification", "conformal-prediction", "healthcare", "bangladesh"]
+license = { text = "MIT" }
+authors = [
+  { name = "Md. Habibur Rahman" },
+  { name = "Piyash Mondal" },
+  { name = "Arnob Paul" },
+  { name = "Md. Kamrujjaman Zim" },
+  { name = "Md. Miraj-Ul-Islam" },
+  { name = "Nusrat Jahan Nuren" },
+]
+keywords = [
+  "explainable-ai",
+  "uncertainty-quantification",
+  "conformal-prediction",
+  "healthcare",
+  "bangladesh",
+]
 classifiers = [
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
   "Intended Audience :: Science/Research",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-  "numpy>=1.26",
-  "pandas>=2.1",
+  "numpy>=2.4",
+  "pandas>=3.0",
+  "scikit-learn>=1.9",
+  "scipy>=1.17",
+  "shap>=0.51",
+  "catboost>=1.2",
+  "xgboost>=3.2",
+  "lightgbm>=4.7",
+  "matplotlib>=3.10",
+  "joblib>=1.6",
 ]
 
 [project.optional-dependencies]
-model = ["scikit-learn>=1.4", "scipy>=1.11", "shap>=0.44"]
+model = [
+  "scikit-learn>=1.9",
+  "scipy>=1.17",
+  "shap>=0.51",
+  "catboost>=1.2",
+  "xgboost>=3.2",
+  "lightgbm>=4.7",
+]
 dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.5", "jupyterlab>=4.2"]
+# Optional day_08 extensions. Neither is needed to reproduce the paper's
+# reported numbers; see the comment block in requirements.txt.
+extensions = ["tabpfn>=2.0", "sentence-transformers>=3.0"]
+
+[project.urls]
+Homepage = "https://github.com/Arnobzzz/MEDXAI"
+Repository = "https://github.com/Arnobzzz/MEDXAI"
 
 [tool.setuptools.packages.find]
 where = ["src"]

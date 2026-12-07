@@ -48,6 +48,14 @@ outputs/
 reports/generated/
 *.log
 
+# --- Training scratch ---
+catboost_info/
+lightgbm_build/
+*.joblib
+
+# --- Local scratch ---
+.scratch/
+
 # --- Editors / OS ---
 .vscode/
 .idea/

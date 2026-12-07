@@ -1,16 +1,68 @@
-# Runtime
-numpy>=1.26
-pandas>=2.1
-scikit-learn>=1.4
-scipy>=1.11
-matplotlib>=3.8
-statsmodels>=0.14
-joblib>=1.3
-
+# MedPrice-XAI-BD - runtime dependencies.
+#
+# The floors below are the major.minor versions this repository was developed
+# and verified against (numpy 2.4, pandas 3.0, scikit-learn 1.9, scipy 1.17,
+# shap 0.51, catboost 1.2, xgboost 3.2, lightgbm 4.7, matplotlib 3.10,
+# joblib 1.6). They are minimums, not exact pins: the boosted-tree libraries
+# in particular can move a metric by a fraction of a BDT between minor
+# releases, so record what you actually ran in outputs/day_01_environment.json
+# and outputs/day_10_reproducibility_manifest.json.
+#
+# ---------------------------------------------------------------------------
+# Core data-science stack
+# ---------------------------------------------------------------------------
+# numpy / pandas          - tables, arrays, the whole extraction pipeline
+# scikit-learn            - splitting, preprocessing pipelines, RandomForest,
+#                           accuracy / macro-F1 scoring
+# scipy                   - numerical routines pulled in by scikit-learn
+# matplotlib              - every figure in the sprint (Agg backend, headless)
+# joblib                  - serialises the trained best model for day 10
+# ---------------------------------------------------------------------------
+# Gradient-boosting family
+# ---------------------------------------------------------------------------
+# catboost                - the shipped regressor and classifier, and the
+#                           source of the SHAP attributions
+# xgboost / lightgbm      - the two other boosters compared in Table II
+# ---------------------------------------------------------------------------
 # Explainability
-shap>=0.44
-
-# Tooling
+# ---------------------------------------------------------------------------
+# shap                    - SHAP value computation and attribution plots
+# ---------------------------------------------------------------------------
+# OPTIONAL extras - NOT required by the ten-day sprint.
+#
+# These enable the two extensions described in day_08 and in the research
+# notebook. They are deliberately not required: both are heavy, and the
+# sprint runs, and reproduces the paper's numbers, without them.
+#
+#   tabpfn                 - pretrained tabular foundation model, fitted on the
+#                            same feature matrix as a reference point against
+#                            gradient boosting.   pip install tabpfn
+#                            Slow on CPU; use a Colab GPU runtime.
+#   sentence-transformers  - biomedical text embeddings from the generic
+#                            monographs (pharmacology, dosage, contraindications),
+#                            concatenated onto the tabular features.
+#                            pip install sentence-transformers
+#                            GPU strongly recommended.
+# ---------------------------------------------------------------------------
+# Tooling - required by the CI workflow (.github/workflows/ci.yml), which
+# installs this file and then runs the linter and the test suite.
+# ---------------------------------------------------------------------------
 pytest>=8.0
 pytest-cov>=5.0
 ruff>=0.5
+
+# --- Core data-science stack ---
+numpy>=2.4
+pandas>=3.0
+scikit-learn>=1.9
+scipy>=1.17
+matplotlib>=3.10
+joblib>=1.6
+
+# --- Gradient-boosting family ---
+catboost>=1.2
+xgboost>=3.2
+lightgbm>=4.7
+
+# --- Explainability ---
+shap>=0.51

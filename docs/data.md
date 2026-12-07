@@ -56,7 +56,7 @@ sold by one manufacturer), with these fields:
 
 | Field | Type | Notes |
 |---|---|---|
-| `product_id` | string | Stable hash of (brand, generic, strength, dosage_form, pack_size, manufacturer) |
+| `product_id` | string | **Derived** — stable hash of (brand, generic, strength, dosage_form, pack_size, manufacturer). Computed by the build step; a raw source export does not need to carry it. |
 | `brand_name` | string | As printed on the pack |
 | `generic_name` | string | Normalised, lowercase, salt-first |
 | `strength` | float | mg / mL / IU as applicable |

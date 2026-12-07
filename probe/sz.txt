@@ -9191,4 +9191,55 @@ MEDXAI/
 │   ├── DATASET_CARD.md           source, row accounting, price statistics, limits
 │   ├── METHODOLOGY.md            the full method, with file references
 │   ├── RESULTS.md                published results + the reproduction run
-│   ├── PAPER.md                  bibliographic record and art
+│   ├── PAPER.md                  bibliographic record and artefact inventory
+│   ├── IEEE_COPYRIGHT_NOTICE.md  copyright position on the paper's content
+│   ├── REPRODUCIBILITY.md        how to reproduce end to end
+│   └── data.md                   earlier data-sourcing plan (superseded by DATASET_CARD.md)
+├── paper/4149_paper.pdf          the published paper
+└── outputs/                      regenerated artefacts (git-ignored)
+```
+
+Each day folder holds three things: the script, the **published** artefacts
+from the paper's run (`outputs/`), and the **published** figures (`figures/`).
+Regenerated artefacts are written to the git-ignored root `outputs/` folder, so
+a regeneration never overwrites the published record.
+
+## The ten-day sprint
+
+| Day | Script | What it produces | Paper table / figure |
+|---:|---|---|---|
+| 01 | `day_01_script.py` | Framework statement, seed and library-version record -> `outputs/day_01_environment.json` | Table I (system overview), Fig. 1 |
+| 02 | `day_02_script.py` | Loads and profiles the six source tables -> `outputs/day_02_dataset_load.json` | Table I (dataset origin and scope) |
+| 03 | `day_03_script.py` | Corpus composition and price statistics -> `outputs/day_03_dataset_summary.csv`, `Fig_2_Dataset_Composition.png` | Table I (dataset composition), Fig. 2 |
+| 04 | `day_04_script.py` | Price extraction, row accounting, leakage-free features -> `outputs/day_04_extraction_report.json`, `outputs/day_04_feature_manifest.json` | Table I (preprocessing and leakage prevention) |
+| 05 | `day_05_script.py` | The four-way split, price distribution, manufacturer spread -> `outputs/day_05_split_report.json`, `outputs/day_05_price_distribution.csv`, `outputs/day_05_top_manufacturers.csv`, `Fig_3`, `Fig_4` | Table I (splitting strategy), Fig. 3, Fig. 4 |
+| 06 | `day_06_script.py` | Four regressors on one split, scored in BDT -> `outputs/day_06_model_metrics.csv`, `outputs/best_model.joblib`, `Fig_5_Model_Comparison.png`, `Fig_7_Actual_vs_Predicted.png` | **Table II**, Fig. 5, Fig. 6 |
+| 07 | `day_07_script.py` | Low/Medium/High price-band classifier -> `outputs/day_07_classification_metrics.csv`, `Fig_9_Category_Classification.png` | **Table III**, Fig. 7 |
+| 08 | `day_08_script.py` | Heterogeneous graph construction and the two optional extensions -> `outputs/day_08_graph_statistics.json` | Section II / III (Graph Transformer and TabPFN extensions) |
+| 09 | `day_09_script.py` | SHAP attribution and split conformal prediction -> `outputs/day_09_shap_importance.csv`, `outputs/day_09_grouped_shap.csv`, `outputs/day_09_conformal_summary.csv`, `outputs/day_09_conformal_intervals.csv`, `Fig_6`, `Fig_8`, `Fig_10` | **Tables IV, V, VIII, IX**, Figs. 8, 9, 10 |
+| 10 | `day_10_script.py` | Error analysis by price band, grouped attribution, reproducibility manifest -> `outputs/day_10_error_by_price_band.csv`, `outputs/day_10_grouped_shap.csv`, `outputs/day_10_reproducibility_manifest.json` | **Tables VII, IX** |
+
+The order is serial and each day depends on the one before it. Day 10 needs
+`outputs/best_model.joblib` from day 06, and refuses to run without it.
+
+### What is *not* reproduced
+
+The paper's Fig. 11 (CatBoost learning curve), Fig. 12 (model rank stability)
+and Table VI (rank stability across metrics) have no counterpart in this
+repository. No script generates them and no artefact claims to.
+
+## Dataset
+
+| | |
+|---|---|
+| Source | **Assorted Medicine Dataset of Bangladesh**, exported from MedEx.com.bd, an online medicine index and health portal for Bangladesh |
+| Collection period | Circa 2022-2023 |
+| Coverage | Bangladesh national pharmaceutical retail market |
+| Raw records | 21,714 medicine records |
+| Valid records | 21,636 (78 dropped: no parsable price; 0 non-positive prices) |
+| Manufacturers | 232 |
+| Generics | 1,661 |
+| Dosage forms | 112 |
+| Indications | 2,043 |
+| Drug classes | 453 |
+| 

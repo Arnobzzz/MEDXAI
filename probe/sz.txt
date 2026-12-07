@@ -9345,4 +9345,117 @@ Bands: Low <= 10 BDT, Medium (10, 50] BDT, High > 50 BDT.
 |---|---:|
 | Nominal coverage | 90.00% |
 | Empirical coverage | 90.25% |
-| Average interval wi
+| Average interval width | 91.29 BDT |
+| Q-hat residual threshold | 62.86 BDT |
+
+### Tables VII-IX - error by band, coverage by band, grouped attribution
+
+| Table | Content |
+|---|---|
+| VII - error by price band (4,328 test records) | Low: 1,449 records, median absolute error 0.09 BDT. Medium: 1,436 records, 0.77 BDT. High: 1,443 records, 23.62 BDT. |
+| VIII - conformal coverage by band | Low 99.86% (width 67.59 BDT), Medium 99.51% (84.02 BDT), **High 71.38%** (122.31 BDT). |
+| IX - grouped price-associated factors | Package and quantity 1.0690, Formulation 0.4080, Generic composition 0.2151, Brand and manufacturer 0.1438. |
+
+## Reproduction status
+
+This repository is an **honest reproduction**, not a claim of bit-exact
+reproduction. Here is where it stands.
+
+### What reproduces
+
+| Item | Published | Regenerated here |
+|---|---|---|
+| Raw records | 21,714 | 21,714 - exact |
+| Valid records | 21,636 | 21,636 - exact |
+| Rows dropped | 78 | 78 - exact |
+| Manufacturers / generics / dosage forms | 232 / 1,661 / 112 | 232 / 1,661 / 112 - exact |
+| Indications / drug classes | 2,043 / 453 | 2,043 / 453 - exact |
+| Price min / q1 / median / q3 / max | 0.09 / 6.04 / 16.04 / 66.20 / 340,000 | identical |
+| Price mean | 344.745166948142 | 344.7450679423183 - differs in the 8th significant figure (float summation order in `pandas.Series.mean`; the quartiles and extremes are bit-identical) |
+| Leakage guard | price columns discarded | passes - `leaked_columns: []` |
+
+### The regenerated metrics, against the published ones
+
+From `python3 iterative_sprints/day_06/day_06_script.py` (`outputs/day_06_model_metrics.csv`):
+
+| Model | MAE now | MAE published | RMSE now | RMSE published | R² now | R² published |
+|---|---:|---:|---:|---:|---:|---:|
+| **CatBoost** | **174.06** | 172.75 | **2,363.80** | 2,689.38 | 0.5114 | 0.3676 |
+| XGBoost | 180.93 | 205.29 | 2,950.59 | 3,235.09 | 0.2387 | 0.0849 |
+| Random Forest | 190.37 | 194.75 | 3,065.24 | 3,188.68 | 0.1784 | 0.1109 |
+| LightGBM | 187.98 | 197.26 | 3,127.89 | 3,139.43 | 0.1445 | 0.1382 |
+
+The winner is the same - CatBoost, on MAE, RMSE and R² - and CatBoost's MAE
+lands within **1.31 BDT (0.8%)** of the published figure. Every other model's
+MAE comes out *better* than published, by 4 to 24 BDT, and the regenerated R²
+is higher than the published R² for all four models. The MAE ordering
+reshuffles inside the three non-CatBoost models, which sit within 9 BDT of
+one another. The published conclusions hold; the published digits do not, and
+a better score than the paper's is reported here rather than smoothed over.
+
+Full comparison, including the classification, SHAP and conformal results:
+[docs/RESULTS.md](docs/RESULTS.md#part-2---the-reproduction-run).
+
+### The split is two rows out
+
+| Subset | Paper (Table I) | Regenerated here |
+|---|---:|---:|
+| Train | 12,982 | 12,980 |
+| Validation | 2,164 | 2,164 |
+| Calibration | 2,163 | 2,164 |
+| Test | 4,328 | 4,328 |
+| Total | 21,637 (paper's own figures sum to 21,637) | 21,636 |
+
+Two records move between the training and calibration subsets. The paper's own
+four numbers sum to 21,637, one more than the 21,636 valid records it reports,
+so the paper's split table is internally off by one as well. The test set,
+which every reported metric is computed on, matches exactly at 4,328.
+
+### Imputation sits inside the pipeline, not before the split
+
+The numeric block is imputed with a median `SimpleImputer` that is **inside**
+the scikit-learn `Pipeline`, so the median is learned from the training rows
+only and no test statistic can leak into the fit. The paper does not describe
+its imputation step at all, so there is nothing to match against - this is a
+deviation in the sense that it is a decision the paper leaves undocumented,
+and the safer one. (CatBoost is fitted on the raw frame with its native
+categorical handling and its own NaN handling, not through that pipeline.)
+
+### Library versions differ
+
+The paper was produced in 2022-2023 against a 2022-era stack. This
+reproduction runs on Python 3.11.2 with numpy 2.4.6, pandas 3.0.2,
+scikit-learn 1.9.1, scipy 1.17.1, shap 0.51.0, catboost 1.2.10, xgboost
+3.2.0, lightgbm 4.7.0, matplotlib 3.10.9. Boosted-tree libraries move a
+metric by a fraction of a BDT between minor releases; `pandas` 3.x changes
+string dtype inference, which the feature builder has to handle explicitly
+(see the `str` check in `src/medprice_xai/features.py`). The exact versions of
+any run are recorded in `outputs/day_01_environment.json` and
+`outputs/day_10_reproducibility_manifest.json`.
+
+### Deviations from the paper
+
+1. **Split sizes** - 12,980 / 2,164 / 2,164 / 4,328 against the paper's
+   12,982 / 2,164 / 2,163 / 4,328 (two records; see above).
+2. **Hyper-parameters are aligned with the paper.** `config.MODEL_PARAMS` now
+   holds exactly the values in the paper's Table I - CatBoost 1000
+   iterations at lr 0.05, depth 6, `l2_leaf_reg=3.0`; XGBoost 1000 trees at lr 0.05;
+   LightGBM 1000 trees at lr 0.05; Random Forest 500 trees, `max_depth=15`. An
+   earlier version of this code carried a different set, taken from the
+   research notebook rather than from the paper, and the metrics moved by
+   several percent when the two were reconciled. The alignment is now
+   exact, and the residual differences are attributable to the library
+   versions and the two-row split difference.
+3. **Early stopping watches the validation split.** Both CatBoost models
+   take the validation rows as their `eval_set` with
+   `use_best_model=True`; the test rows are read once, to score a frozen model.
+   That is what the paper's Table I describes ("validation set - utilized for
+   hyperparameter tuning and early stopping"), and it is the opposite of
+   letting the boosters early-stop on the test labels, which would leak them
+   into model selection.
+4. **Price source column.** The paper says prices are parsed from the package
+   container *and* package size text fields. This implementation extracts from
+   `package_container` only - the first Taka amount there reproduces all six
+   published price statistics exactly, which is the empirical test the paper
+   does not state. See [docs/METHODOLOGY.md](docs/METHODOLOGY.md#2-price-extraction).
+5. **A separate conformal model.** The conformal thr

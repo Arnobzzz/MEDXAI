@@ -1,12 +1,11 @@
-"""Day 02 - sources, provenance and acquisition.
+"""Day 02 - acquiring and loading the source tables.
 
-Records where the data is supposed to come from, what has actually been
-acquired, and the SHA-256 of every artefact in play. Provenance is not
-paperwork here: a price list gets revised, and without a hash you cannot say
-which revision a result came from.
+Six CSV tables, exported from the Bangladesh medicine index, each with its own
+column spelling and its own encoding quirks. This day loads them all through one
+reader so that every later stage sees the same normalised column names.
 
 Outputs:
-    outputs/day_02_provenance.json
+    outputs/day_02_dataset_load.json
 """
 
 import sys
@@ -16,83 +15,45 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-SOURCE_REGISTRY = [
-    {
-        "source": "DGDA - Directorate General of Drug Administration",
-        "publisher": "Government of Bangladesh, Ministry of Health & Family Welfare",
-        "url": "https://dgda.gov.bd",
-        "provides": "registered drug products and published retail/MRP price lists",
-        "why": "the authoritative regulatory record of what is legally sold in Bangladesh",
-        "caveat": "price lists are revised periodically and are distributed as files, not APIs",
-    },
-    {
-        "source": "MoHFW - Ministry of Health & Family Welfare",
-        "publisher": "Government of Bangladesh",
-        "url": "https://mohfw.gov.bd",
-        "provides": "the national Essential Medicines List and pricing policy circulars",
-        "why": "explains why prices move and supplies the is_essential audit dimension",
-        "caveat": "policy documents are prose; the EML needs manual extraction",
-    },
-    {
-        "source": "WHO Essential Medicines List",
-        "publisher": "World Health Organization",
-        "url": "https://www.who.int/medicines/listing",
-        "provides": "the reference EML and its explanatory notes",
-        "why": "supports an internationally comparable essential-medicines label",
-        "caveat": "contains no Bangladeshi prices",
-    },
-    {
-        "source": "Local retail price survey",
-        "publisher": "own collection or licensed feed",
-        "url": "",
-        "provides": "what patients actually pay, which can differ from official MRP",
-        "why": "the only source that reflects the real transaction price",
-        "caveat": "licence terms are the most likely blocker for a fully open release",
-    },
-]
-
 
 def main() -> int:
-    banner("Day 02 - sources, provenance and acquisition")
+    banner("Day 02 - acquiring and loading the source tables")
 
-    rows = [(s["source"], s["provides"], s["caveat"]) for s in SOURCE_REGISTRY]
-    table(rows, ["source", "provides", "caveat"])
+    tables = load_tables(DATASET_DIR)
+    if not tables:
+        print("  no tables found - expected CSVs under data/bd_medicine_dataset/")
+        return 1
 
-    banner("Artefacts in play")
-    tracked = []
-    for label, path in [
-        ("raw export", RAW_DIR),
-        ("canonical build", PROCESSED_DIR / "products.csv"),
-        ("synthetic fixture", FIXTURE_PATH),
-    ]:
-        if path.is_dir():
-            for item in sorted(path.glob("*")):
-                if item.is_file():
-                    tracked.append({"label": label, "path": str(item.relative_to(REPO_ROOT)),
-                                    "bytes": item.stat().st_size, "sha256": sha256(item)})
-        elif path.exists():
-            tracked.append({"label": label, "path": str(path.relative_to(REPO_ROOT)),
-                            "bytes": path.stat().st_size, "sha256": sha256(path)})
+    banner("Loaded tables")
+    rows = []
+    for name, frame in tables.items():
+        rows.append((name, frame.shape[0], frame.shape[1], ", ".join(list(frame.columns)[:4])))
+    table(rows, ["table", "rows", "cols", "first columns"])
 
-    for item in tracked:
-        print(f"  {item['label']:<18} {item['path']:<45} {item['sha256'][:16]}")
-    if not tracked:
-        print("  (no data files found - the sprint will run on the synthetic fixture)")
+    banner("Medicine table in full")
+    med = tables["medicine"]
+    for column in med.columns:
+        print(f"  {column:<20} {str(med[column].dtype):<12} non-null {int(med[column].notna().sum()):>6}")
 
-    df, source = canonical_frame()
-    print(f"\nactive dataset    {source}")
-    print(f"rows              {len(df)}")
+    banner("Where the price actually is")
+    print("  There is no price column. The dataset has none, and that is the whole")
+    print("  difficulty of day 04. Prices live inside the package descriptions as")
+    print("  Taka amounts, for example:")
+    samples = med["package_container"].dropna().astype(str)
+    for value in samples.sample(4, random_state=42):
+        print(f"    {value[:70]}")
 
     payload = {
         "day": 2,
-        "source_registry": SOURCE_REGISTRY,
-        "artefacts": tracked,
-        "active_dataset": source,
-        "rows": int(len(df)),
-        "seed": SEED,
+        "source": "Bangladesh national medicine index (MedEx.com.bd), retail listing export",
+        "collection_period": "2022-2023",
+        "tables": {name: {"rows": int(f.shape[0]), "columns": int(f.shape[1]),
+                             "column_names": list(f.columns)}
+                   for name, f in tables.items()},
+        "medicine_rows": int(len(med)),
     }
-    path = write_json(payload, "day_02_provenance.json")
-    print(f"\nprovenance manifest written to {path}")
+    path = write_json(payload, "day_02_dataset_load.json")
+    print(f"\nload record written to {path}")
     return 0
 
 

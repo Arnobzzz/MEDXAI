@@ -9345,4 +9345,4 @@ Bands: Low <= 10 BDT, Medium (10, 50] BDT, High > 50 BDT.
 |---|---:|
 | Nominal coverage | 90.00% |
 | Empirical coverage | 90.25% |
-| Average interval
+| Average interval w

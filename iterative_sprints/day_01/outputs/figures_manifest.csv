@@ -1,0 +1,11 @@
+file,caption
+Fig_1_Proposed_Framework.png,"Proposed MedGraph-TFM-BD workflow from raw Bangladesh medicine CSV tables to prediction, explainability, uncertainty estimation, and IEEE-ready outputs."
+Fig_2_Dataset_Composition.png,"Dataset composition showing number of medicine records, valid price records, unique manufacturers, generics, dosage forms, indications, and drug classes."
+Fig_3_Price_Distribution.png,Distribution of extracted medicine prices using a logarithmic x-axis to show the strongly skewed market-price structure.
+Fig_4_Top_Manufacturers.png,Top manufacturers by number of medicine brand records in the processed medicine table.
+Fig_5_Model_Comparison.png,"Regression model comparison in terms of MAE and RMSE, showing CatBoost as the best-performing model among the evaluated regressors."
+Fig_6_SHAP_Feature_Importance.png,Top SHAP feature-importance values from the CatBoost price-prediction model.
+Fig_7_Actual_vs_Predicted.png,Actual versus predicted medicine prices on a log-log scale for the held-out test set.
+Fig_8_Conformal_Intervals.png,Examples of 90% conformal prediction intervals compared with actual medicine prices in the held-out test set.
+Fig_9_Category_Classification.png,Low/medium/high price category classification performance using accuracy and macro-F1 score.
+Fig_10_Conformal_Coverage.png,Nominal versus empirical coverage for the 90% split-conformal prediction interval.

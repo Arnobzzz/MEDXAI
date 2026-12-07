@@ -1,11 +1,12 @@
-"""Day 01 - the canonical contract.
+"""Day 01 - the framework and the environment it runs in.
 
-Before a single price is predicted, the vocabulary is fixed: what a row is, what
-each field means, and which columns are forbidden as model inputs. Get this
-wrong and every later day inherits the error.
+Before any data is touched: what the project claims, what it refuses to do, and
+which versions of the libraries the results depend on. The environment record
+matters more than it looks - a reproducibility claim that does not name its
+library versions is not a reproducibility claim.
 
 Outputs:
-    outputs/day_01_canonical_manifest.json
+    outputs/day_01_environment.json
 """
 
 import sys
@@ -15,43 +16,70 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common import *  # noqa: F401,F403
 
-from medxai import CANONICAL_FIELDS, FIELD_DOCS, OPTIONAL_FIELDS, REQUIRED_FIELDS
+import medprice_xai
+
+PILLARS = [
+    ("Explainability",
+     "SHAP attribution over the shipped model, reported globally and per feature group."),
+    ("Uncertainty",
+     "Split conformal prediction giving distribution-free 90% intervals with a coverage guarantee."),
+    ("Dual task",
+     "Exact price regression alongside low/medium/high price category classification."),
+    ("Leakage control",
+     "Price text stripped before modelling; the raw package fields never reach a model."),
+]
 
 
 def main() -> int:
-    banner("Day 01 - the canonical contract")
+    banner("Day 01 - MedPrice-XAI-BD: framework and environment")
 
     print()
-    print("A row is one PACK: a brand + strength + dosage form + pack size sold by")
-    print("one manufacturer. Everything downstream depends on this being right.")
+    print("MedPrice-XAI-BD: an explainable and uncertainty-aware machine learning")
+    print("framework for medicine price prediction in Bangladesh.")
     print()
+    print("Venue: 11th IEEE Asia-Pacific Conference on Computer Science and Data")
+    print("        Engineering (IEEE CSDE 2026), Cox's Bazar, Bangladesh")
 
-    rows = []
-    for name, (dtype, required) in CANONICAL_FIELDS.items():
-        rows.append((name, dtype, "required" if required else "optional", FIELD_DOCS.get(name, "")))
-    table(rows, ["field", "dtype", "status", "meaning"])
-
-    banner("Columns forbidden as model inputs")
-    for name, reason in sorted(EXCLUDED_WITH_REASON.items()):
-        print(f"  {name:<16} {reason}")
+    banner("What the framework promises")
+    for name, claim in PILLARS:
+        print(f"  {name:<16} {claim}")
     print()
-    print("  price_per_mg is the important one: it is derived from the target, so")
-    print("  feeding it to a model would let the model read the answer.")
+    print("  What it refuses to do: claim causality from SHAP values, quote a global")
+    print("  coverage number without also reporting coverage per subgroup, or train")
+    print("  on the raw package text that carries the price.")
+
+    banner("Environment")
+    versions = {}
+    for module in ("numpy", "pandas", "sklearn", "catboost", "xgboost", "lightgbm", "matplotlib", "shap"):
+        try:
+            imported = __import__(module)
+            versions[module] = getattr(imported, "__version__", "unknown")
+        except ImportError:
+            versions[module] = "NOT INSTALLED"
+
+    table([(k, v) for k, v in versions.items()], ["library", "version"])
+    print()
+    print(f"  python           {sys.version.split()[0]}")
+    print(f"  seed             {SEED}")
+    print(f"  package version  {medprice_xai.__version__}")
+
+    missing = [k for k, v in versions.items() if v == "NOT INSTALLED"]
+    if missing:
+        print(f"\n  WARNING - missing libraries: {', '.join(missing)}")
+        print("  pip install -r requirements.txt")
 
     payload = {
         "day": 1,
-        "row_unit": "one pack: brand + strength + dosage form + pack size + manufacturer",
-        "canonical_fields": {
-            name: {"dtype": dtype, "required": required, "meaning": FIELD_DOCS.get(name, "")}
-            for name, (dtype, required) in CANONICAL_FIELDS.items()
-        },
-        "required_fields": REQUIRED_FIELDS,
-        "optional_fields": OPTIONAL_FIELDS,
-        "excluded_from_model": EXCLUDED_WITH_REASON,
+        "project": "MedPrice-XAI-BD",
+        "venue": "IEEE CSDE 2026",
+        "pillars": [{"name": n, "claim": c} for n, c in PILLARS],
         "seed": SEED,
+        "python": sys.version.split()[0],
+        "libraries": versions,
+        "package_version": medprice_xai.__version__,
     }
-    path = write_json(payload, "day_01_canonical_manifest.json")
-    print(f"\ncanonical manifest written to {path}")
+    path = write_json(payload, "day_01_environment.json")
+    print(f"\nenvironment record written to {path}")
     return 0
 
 

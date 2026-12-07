@@ -9518,4 +9518,7 @@ from its own results and from this reproduction.
    ones - the band that carries the most financial consequence is the band
    the model handles worst.
 3. **Uncertainty is weakest exactly where it is needed.** 71.38% coverage on
-   the high-price band, aga
+   the high-price band, against a 90% nominal promise.
+4. **The data is a single retail snapshot** with no time dimension, no
+   inflation adjustment and no pack-level unit normalisation.
+5. **The source export's redistribu

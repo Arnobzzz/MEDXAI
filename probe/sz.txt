@@ -9522,4 +9522,4 @@ from its own results and from this reproduction.
 4. **The data is a single retail snapshot** with no time dimension, no
    inflation adjustment and no pack-level unit normalisation.
 5. **The source export's redistribution terms are unconfirmed**, which limits
-   how
+   how far this rep

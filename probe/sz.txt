@@ -9313,4 +9313,18 @@ numbers are in [docs/RESULTS.md](docs/RESULTS.md) and in
 | Random Forest | 194.75 | 3,188.68 | 0.1109 | 15.86 |
 | XGBoost | 205.29 | 3,235.09 | 0.0849 | 22.46 |
 
-CatBoost wins, and the paper's explanation is the right one: the featur
+CatBoost wins, and the paper's explanation is the right one: the feature set
+is dominated by high-cardinality categoricals (generic name, brand name,
+manufacturer), which is exactly what ordered boosting is for. The moderate R²
+is attributed to the long-tailed price distribution.
+
+### Table III - price category classification
+
+| Metric | Value |
+|---|---:|
+| Accuracy | **97.30%** (0.9729667282809612) |
+| Macro-F1 | **0.9730** (0.9730067472894763) |
+
+Bands: Low <= 10 BDT, Medium (10, 50] BDT, High > 50 BDT.
+
+### Table IV - top SHAP feature impor

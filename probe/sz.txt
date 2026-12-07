@@ -9343,4 +9343,5 @@ Bands: Low <= 10 BDT, Medium (10, 50] BDT, High > 50 BDT.
 
 | Measure | Value |
 |---|---:|
-| Nominal coverage | 90.
+| Nominal coverage | 90.00% |
+| Empirical coverage | 9

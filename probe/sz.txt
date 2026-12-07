@@ -9458,4 +9458,57 @@ any run are recorded in `outputs/day_01_environment.json` and
    `package_container` only - the first Taka amount there reproduces all six
    published price statistics exactly, which is the empirical test the paper
    does not state. See [docs/METHODOLOGY.md](docs/METHODOLOGY.md#2-price-extraction).
-5. **A separate conformal model.** The conformal thr
+5. **A separate conformal model.** The conformal threshold is computed from a
+   CatBoost fitted with the same hyper-parameters as the main regressor
+   (`CONFORMAL_MODEL_PARAMS`) but with the validation split watching early
+   stopping, leaving the calibration split untouched for the non-conformity
+   scores. The paper does not describe a separate conformal model.
+6. **Imputation.** See the subsection above.
+7. **Missing artefacts.** The paper's Fig. 11, Fig. 12 and Table VI are not
+   reproduced.
+8. **CI still points at the old package name.** `.github/workflows/ci.yml`
+   runs `pytest -q --cov=medxai`, but the package is now `medprice_xai`
+   (under `src/`), so the coverage target measures nothing and the coverage
+   report comes back empty. The fix is one word; `.github/workflows/` was
+   outside the scope of this documentation pass.
+9. **One defect that was found and fixed during the rebuild.**
+   `iterative_sprints/day_09/day_09_script.py` imports
+   `CONFORMAL_MODEL_PARAMS` from the package root, which
+   `src/medprice_xai/__init__.py` did not re-export, so the script raised
+   `ImportError` before writing anything. The name is now exported and the
+   day runs clean.
+
+## Caveats
+
+- **SHAP values are model-internal associations, not causal claims.** A SHAP
+  value says how the fitted model used a feature to reach a prediction. It
+  does not say that changing the feature would change the price, and it does
+  not say the market prices that way. The paper says this explicitly, and the
+  caveat travels with the numbers in every artefact here.
+- **Conformal coverage is not uniform across price bands.** The guarantee is
+  marginal, not conditional. The published high-price band is covered at
+  71.38% against a 90% nominal level, while the low and medium bands are
+  over-covered at 99.86% and 99.51%. The global threshold is pulled upward by
+  the rare expensive packs, so the band where uncertainty matters most is the
+  one where the intervals are least trustworthy. A 90.25% global coverage
+  figure on its own would be a misleading advertisement for this method.
+- **The dataset licence is unconfirmed.** See the dataset section above.
+- **The prices are a snapshot.** Circa 2022-2023, nominal BDT, no inflation
+  adjustment, no unit normalisation, one crawl. Nothing here supports a
+  statement about how prices move.
+- **"Published" and "reproduced" are different numbers.** The published
+  tables are the paper's run of this pipeline; the reproduction is a re-run
+  on a different stack with different split sizes. Treat a difference of a
+  fraction of a BDT as noise and a difference in the third digit as a signal
+  that something changed.
+- **The extracted price is the first listed amount**, not necessarily the
+  lowest price for that molecule and not a verified transaction price.
+
+## Limitations
+
+The paper has no *Limitations* section; these are the limitations that follow
+from its own results and from this reproduction.
+
+1. **The model explains little of the variance.** R² = 0.3676 on the BDT
+   scale. Most of the price variance is not explained by packaging metadata,
+   and the RMSE of 2,689 BDT against a median price of 16.

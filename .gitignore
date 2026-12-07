@@ -53,6 +53,15 @@ catboost_info/
 lightgbm_build/
 *.joblib
 
+# --- Restored assets (rebuilt by scripts/decode_binary_assets.py) ---
+# The committed form of a binary asset is its encoded sidecar: the figures as
+# *.png.b64, the paper as *.pdf.part-NN.b64, and the two large source tables as
+# *.csv.part-NN. The originals below are rebuilt from those and are not tracked.
+iterative_sprints/day_*/figures/*.png
+paper/*.pdf
+data/bd_medicine_dataset/medicine.csv
+data/bd_medicine_dataset/generic.csv
+
 # --- Local scratch ---
 .scratch/
 

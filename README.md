@@ -152,6 +152,13 @@ Full detail, including the six table schemas and the row accounting:
 ## Install and run
 
 ```bash
+git clone https://github.com/Arnobzzz/MEDXAI.git
+cd MEDXAI
+
+# restore the binary assets (the figures and the paper PDF) and the two large
+# source tables - see "How the assets are stored" below
+python3 scripts/decode_binary_assets.py
+
 pip install -r requirements.txt
 
 # optional: install the library itself as a package
@@ -187,6 +194,29 @@ reproduce the paper's numbers - enable the day 08 extensions: `tabpfn` (a
 tabular foundation model used as a reference point) and
 `sentence-transformers` (biomedical text embeddings from the generic
 monographs). Both want a GPU; the sprint runs without either.
+
+## How the assets are stored
+
+The GitHub connector used to publish this repository writes file content as the
+text it is given, and rejects a request larger than roughly half a megabyte.
+Three classes of asset are therefore stored in an encoded form, and
+`scripts/decode_binary_assets.py` restores them after a clone:
+
+| Asset | Stored as | Restored to |
+|---|---|---|
+| The ten IEEE figures (PNG) | `figures/Fig_N.png.b64` - the file's base64 payload | the PNG |
+| The paper (PDF, 791 KB) | `paper/4149_paper.pdf.part-NN.b64` - base64 of byte ranges | the PDF |
+| `medicine.csv` (3.8 MB) and `generic.csv` (8.5 MB) | `NAME.csv.part-NN` - slices of the original rows | the CSV |
+
+The chunking is done on **bytes**. Both source tables use CRLF line endings, and
+reading them in text mode would silently rewrite every `\r\n` as `\n` - a
+different file, one byte shorter per row. `scripts/split_dataset_chunks.py`
+performs the split and asserts that the round trip is byte-exact;
+`scripts/encode_binary_assets.py` produces the base64 sidecars.
+
+Everything else - code, notebooks, notes, docs, figures, the result CSVs and
+the smaller reference tables - is committed as ordinary text and needs no
+restore step.
 
 ## Published results
 
